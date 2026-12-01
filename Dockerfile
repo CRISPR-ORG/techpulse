@@ -10,7 +10,14 @@ COPY frontend/package.json frontend/package.json
 RUN npm ci
 
 COPY . .
-RUN npm run build
+
+# The Google OAuth client ID for the homepage subscribe button is baked into
+# the frontend bundle at build time (it is public, not a secret). Pass it with
+# `--build-arg VITE_GOOGLE_CLIENT_ID=...`. Exported only when non-empty so an
+# unset arg cannot shadow a value in frontend/.env.
+ARG VITE_GOOGLE_CLIENT_ID
+RUN if [ -n "$VITE_GOOGLE_CLIENT_ID" ]; then export VITE_GOOGLE_CLIENT_ID; fi; \
+    npm run build
 
 # ── Stage 2: runtime ──
 FROM node:22-alpine

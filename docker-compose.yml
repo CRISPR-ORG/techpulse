@@ -1,6 +1,11 @@
 services:
   techpulse:
-    build: .
+    build:
+      context: .
+      args:
+        # Public Google OAuth client ID, compiled into the frontend bundle.
+        # Set it in your shell or a root .env file before `docker compose build`.
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     ports:
       - "3000:3000"
     env_file:
@@ -8,6 +13,35 @@ services:
     environment:
       - PORT=3000
       - NODE_ENV=production
+      # Overrides whatever DATABASE_URL is in Backend/.env: inside the compose
+      # network the database is reachable as the host "postgres", not localhost.
+      - DATABASE_URL=postgres://${POSTGRES_USER:-techpulse}:${POSTGRES_PASSWORD:-techpulse}@postgres:5432/${POSTGRES_DB:-techpulse}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-techpulse}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-techpulse}
+      - POSTGRES_DB=${POSTGRES_DB:-techpulse}
+    volumes:
+      # Named volume, so stories/articles survive `docker compose down`.
+      # `docker compose down -v` is what actually deletes the data.
+      - techpulse-pgdata:/var/lib/postgresql/data
+    # Not published to the host by default. Uncomment to inspect the database
+    # with psql from outside the compose network.
+    # ports:
+    #   - "5432:5432"
+    healthcheck:
+      # The app starts as soon as this passes, so it never races the database
+      # through its first-boot initialization.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-techpulse} -d ${POSTGRES_DB:-techpulse}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     restart: unless-stopped
 
   # Optional: uncomment to run Redis alongside the app for response caching.
@@ -16,3 +50,6 @@ services:
   # redis:
   #   image: redis:7-alpine
   #   restart: unless-stopped
+
+volumes:
+  techpulse-pgdata:

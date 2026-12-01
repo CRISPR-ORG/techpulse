@@ -16,19 +16,56 @@ One process, one port (`3000` by default), no separate frontend/backend deployme
 - A copy of this repository
 - A filled-in `Backend/.env` — copy `Backend/.env.example` and fill in values (see **Environment variables** below)
 
+## The database
+
+`docker compose` brings up two services: the app and a **PostgreSQL 16** server.
+The app waits for Postgres' healthcheck before starting, creates its schema on
+first boot (`Backend/src/db/schema.sql`), and stores everything there.
+
+Data lives in the named volume `techpulse-pgdata`, so it survives
+`docker compose down` and image rebuilds. `docker compose down -v` is what
+deletes it.
+
+```bash
+# Back up
+docker compose exec postgres pg_dump -U techpulse techpulse > techpulse.sql
+
+# Restore
+docker compose exec -T postgres psql -U techpulse techpulse < techpulse.sql
+
+# Open a psql shell
+docker compose exec postgres psql -U techpulse techpulse
+```
+
+Override `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` in your shell or
+a root `.env` file before the first `up` to use different credentials — they
+are baked into the volume when it is initialized, so changing them later means
+recreating the volume. To use an external Postgres instead, delete the
+`postgres` service from `docker-compose.yml` and set `DATABASE_URL` in
+`Backend/.env`.
+
+**Plain `docker run`** has no database attached, so pass one explicitly:
+
+```bash
+docker run -d --name techpulse -p 3000:3000 \
+  --env-file Backend/.env \
+  -e DATABASE_URL=postgres://user:pass@host:5432/techpulse \
+  techpulse:latest
+```
+
 ## Build & run
 
 **Plain Docker:**
 
 ```bash
-docker build -t techpulse:latest .
+docker build --build-arg VITE_GOOGLE_CLIENT_ID=<your-client-id> -t techpulse:latest .
 docker run -d --name techpulse -p 3000:3000 --env-file Backend/.env techpulse:latest
 ```
 
 **Docker Compose** (equivalent, easier to manage):
 
 ```bash
-docker compose up -d --build
+VITE_GOOGLE_CLIENT_ID=<your-client-id> docker compose up -d --build
 ```
 
 Either way, the site is then live at `http://localhost:3000/` and the API at `http://localhost:3000/api/*`.
@@ -41,10 +78,10 @@ Full reference with comments: `Backend/.env.example`. The ones that matter most 
 
 | Variable | Purpose |
 | --- | --- |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Database. Without these the app runs on an in-memory/on-disk fallback store — fine for a demo, not for real persistence. |
-| `BREVO_API_KEY` | Powers the daily digest email and the homepage subscribe form. |
-| `BREVO_DIGEST_LIST_ID` | Brevo contact list that holds digest subscribers (defaults to `3`). |
-| `DIGEST_FROM_EMAIL` | Must be a sender verified in Brevo (Senders, Domains & Dedicated IPs), or sends are rejected. |
+| `DATABASE_URL` | Postgres connection string. Compose sets this for you (pointing at the bundled `postgres` service) and that value wins over anything in `Backend/.env`. Without a database the app runs on an in-memory/on-disk fallback store — fine for a demo, not for real persistence. |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Gmail account and 16-character App Password used to send the daily digest. |
+| `GOOGLE_CLIENT_ID` | OAuth client ID used to verify "Sign in with Google" tokens from the subscribe button. Also needed at **build** time as `--build-arg VITE_GOOGLE_CLIENT_ID=...` (same value), since it is compiled into the frontend bundle. |
+| `DIGEST_FROM_EMAIL` | Display name/address on the digest. Gmail rewrites the address unless it is a verified alias of `GMAIL_USER`. |
 | `DIGEST_TO_EMAIL` | Optional operator address that always gets the digest alongside subscribers. |
 | `CORS_ORIGINS` | Only needed if the API is called cross-origin (e.g. from a different domain than where the frontend is served). Same-origin deployments (recommended — see below) don't need this. |
 | `PORT` | Defaults to `3000`; matches `EXPOSE 3000` in the image. |
@@ -84,5 +121,5 @@ Ping us (whoever manages the TechPulse repo) before flipping the switch on which
 ## Notes
 
 - The image is a multi-stage build: the frontend is compiled in a builder stage, and only the built static files + backend source ship in the final image (no dev dependencies, no source maps' worth of extra tooling).
-- Without Supabase configured, admin-published content and other data live only inside the container's filesystem (`Backend/.cache/`) and are lost if the container is recreated. Mount a volume at `/app/Backend/.cache` if you need that to survive restarts without Supabase, or (better) just configure Supabase.
+- Without a database configured, admin-published content and other data live only inside the container's filesystem (`Backend/.cache/`) and are lost if the container is recreated. Mount a volume at `/app/Backend/.cache` if you need that to survive restarts without a database, or (better) just use the bundled Postgres.
 - Source: [repository link — ask for access if you don't have it]
