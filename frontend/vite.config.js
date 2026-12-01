@@ -7,7 +7,10 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": {
-        target: "http://localhost:3000",
+        // 127.0.0.1 rather than "localhost": on Node 17+ "localhost" can
+        // resolve to ::1 first, and if the API is bound IPv4-only the proxy
+        // fails with ECONNREFUSED even though the server is running.
+        target: "http://127.0.0.1:3000",
         changeOrigin: true,
       },
     },

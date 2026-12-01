@@ -2,7 +2,7 @@
   "name": "techpulse",
   "private": true,
   "version": "1.0.0",
-  "description": "TechPulse — campus tech news, opportunities and Campus Pulse. Deployed as a single Vercel project: static React frontend plus an Express API under /api.",
+  "description": "TechPulse \u2014 campus tech news, opportunities and Campus Pulse. Deployed as a single Vercel project: static React frontend plus an Express API under /api.",
   "engines": {
     "node": "22.x"
   },
@@ -13,10 +13,11 @@
   "scripts": {
     "build": "npm run build --workspace=frontend",
     "vercel-build": "npm run build --workspace=frontend",
-    "dev": "npm run dev --workspace=frontend",
+    "dev": "node scripts/dev.js",
     "dev:api": "npm run dev --workspace=Backend",
     "dev:web": "npm run dev --workspace=frontend",
     "start:api": "npm run start --workspace=Backend",
-    "lint": "npm run lint --workspace=frontend"
+    "lint": "npm run lint --workspace=frontend",
+    "email:test": "node Backend/scripts/send-test-email.js"
   }
 }
