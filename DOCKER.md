@@ -74,7 +74,7 @@ Health check: `GET /api` → `{"message":"TechPulse API is running"}`. The image
 
 ## Environment variables
 
-Full reference with comments: `Backend/.env.example`. The ones that matter most for a production deployment:
+Required values: `Backend/.env.example`. The ones that matter most for a production deployment:
 
 | Variable | Purpose |
 | --- | --- |

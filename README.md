@@ -58,7 +58,7 @@ Copy the environment template and fill in your own values:
 cp Backend/.env.example Backend/.env
 ```
 
-At minimum you'll need a Postgres database (`DATABASE_URL`), plus `GMAIL_USER` and a Gmail App Password (`GMAIL_APP_PASSWORD`) to enable the digest email. For the homepage subscribe button you also need a Google OAuth client ID set as **both** `GOOGLE_CLIENT_ID` (backend) and `VITE_GOOGLE_CLIENT_ID` (frontend) — create an OAuth 2.0 Web application client at [console.cloud.google.com](https://console.cloud.google.com) → APIs & Services → Credentials, and add `http://localhost:5173` plus your production origin to its Authorized JavaScript origins — see `Backend/.env.example` for the full list and what's optional. Without a database configured, the backend runs on a local on-disk store so the site still works for development.
+At minimum you'll need a Postgres database (`DATABASE_URL`), plus `GMAIL_USER` and a Gmail App Password (`GMAIL_APP_PASSWORD`) to enable the digest email. For the homepage subscribe button you also need a Google OAuth client ID set as **both** `GOOGLE_CLIENT_ID` (backend) and `VITE_GOOGLE_CLIENT_ID` (frontend) — create an OAuth 2.0 Web application client at [console.cloud.google.com](https://console.cloud.google.com) → APIs & Services → Credentials, and add `http://localhost:5173` plus your production origin to its Authorized JavaScript origins — see `Backend/.env.example` for the required values. Without a database configured, the backend runs on a local on-disk store so the site still works for development.
 
 ### Database
 
