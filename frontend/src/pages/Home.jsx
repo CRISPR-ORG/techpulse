@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 import TerminalWindow from "../components/TerminalWindow";
 import { terminalLines } from "../data/mockData";
 import {
@@ -10,72 +11,66 @@ import {
 } from "../services/apiClient";
 import "./Home.css";
 
-const COLLEGE_EMAIL_PATTERN = /^[^\s@]+@iiitn\.ac\.in$/i;
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
-function DigestSubscribeForm() {
-  const [email, setEmail] = useState("");
+function DigestSubscribe() {
   const [status, setStatus] = useState("idle"); // idle | loading | done | error
   const [message, setMessage] = useState("");
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-
-    const trimmed = email.trim();
-    if (!COLLEGE_EMAIL_PATTERN.test(trimmed)) {
-      setStatus("error");
-      setMessage("Only @iiitn.ac.in college email addresses can subscribe.");
-      return;
-    }
-
+  async function handleCredential(credential) {
     setStatus("loading");
     setMessage("");
 
     try {
-      const response = await subscribeApi.subscribe(trimmed);
+      const response = await subscribeApi.subscribeWithGoogle(credential);
       setStatus("done");
-      setMessage(response?.message || "You're in. First digest lands at 7:00 AM.");
-      setEmail("");
+      setMessage(
+        response?.message || "You're in. First digest lands at 7:00 AM.",
+      );
     } catch (err) {
       setStatus("error");
       setMessage(err?.message || "Subscription failed. Try again.");
     }
   }
 
-  return (
-    <form className="subscribe-form" onSubmit={handleSubmit} noValidate>
-      <div className="subscribe-form-row">
-        <input
-          type="email"
-          className="subscribe-input"
-          placeholder="you@iiitn.ac.in"
-          pattern="[^\s@]+@iiitn\.ac\.in"
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-            if (status !== "idle") {
-              setStatus("idle");
-              setMessage("");
-            }
-          }}
-          disabled={status === "loading"}
-          aria-label="Email address"
-          required
-        />
-        <button
-          type="submit"
-          className="btn btn--green subscribe-btn"
-          disabled={status === "loading"}
-        >
-          <span>{status === "loading" ? "// SUBSCRIBING..." : "// SUBSCRIBE"}</span>
-        </button>
+  function handleError(error) {
+    setStatus("error");
+    setMessage(error || "Google sign-in failed. Try again.");
+  }
+
+  if (!GOOGLE_CLIENT_ID) {
+    return (
+      <div className="subscribe-form">
+        <p className="subscribe-message subscribe-message--error">
+          Google sign-in isn't configured. Set VITE_GOOGLE_CLIENT_ID.
+        </p>
       </div>
+    );
+  }
+
+  return (
+    <div className="subscribe-form">
+      <div className="subscribe-oauth">
+        <GoogleSignInButton
+          clientId={GOOGLE_CLIENT_ID}
+          onCredential={handleCredential}
+          onError={handleError}
+          text="continue_with"
+        />
+        {status === "loading" && (
+          <span className="subscribe-pending">// SUBSCRIBING...</span>
+        )}
+      </div>
+      <p className="subscribe-fineprint">
+        We only use your Google account to confirm your email address.
+      </p>
       {message && (
         <p className={`subscribe-message subscribe-message--${status}`}>
-          {status === "done" ? "✓ " : status === "error" ? "✕ " : ""}
+          {status === "done" ? "\u2713 " : status === "error" ? "\u2715 " : ""}
           {message}
         </p>
       )}
-    </form>
+    </div>
   );
 }
 
@@ -195,10 +190,11 @@ export default function Home() {
                 One email, every morning. The day's most important tech news,
                 ranked and summarized. No spam, unsubscribe anytime.
                 <br />
-                Open to <strong>@iiitn.ac.in</strong> college email addresses only.
+                Sign in with <strong>Google</strong> to subscribe — open to
+                everyone, no college email needed.
               </p>
             </div>
-            <DigestSubscribeForm />
+            <DigestSubscribe />
           </div>
         </div>
       </section>

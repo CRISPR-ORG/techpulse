@@ -37,12 +37,20 @@ async function apiRequest(path, options = {}) {
 
   if (!response.ok) {
     const fallback = `Request failed with status ${response.status}`;
+
+    // Read the server's own message first. Throwing from inside the `try`
+    // would be caught by its own `catch`, which is how every API error used
+    // to surface as the bare status line - "Request failed with status 401"
+    // instead of "Google sign-in is not configured on the server."
+    let serverMessage = "";
     try {
       const payload = await response.json();
-      throw new Error(payload?.error || fallback);
+      serverMessage = payload?.error || "";
     } catch {
-      throw new Error(fallback);
+      // Body was not JSON (HTML error page, empty 502, ...) - keep fallback.
     }
+
+    throw new Error(serverMessage || fallback);
   }
 
   if (response.status === 204) {
@@ -160,10 +168,15 @@ export const openSourceApi = {
 };
 
 export const subscribeApi = {
-  subscribe(email) {
+  /**
+   * Subscribe with a Google ID token from Sign in with Google. The backend
+   * verifies the token and reads the email out of it - the client never
+   * supplies an address of its own.
+   */
+  subscribeWithGoogle(credential) {
     return apiRequest("/subscribe", {
       method: "POST",
-      body: { email },
+      body: { credential },
     });
   },
 };

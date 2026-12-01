@@ -164,41 +164,33 @@
   max-width: 480px;
 }
 
-.subscribe-form-row {
+.subscribe-oauth {
   display: flex;
-  gap: var(--space-sm);
+  align-items: center;
+  gap: var(--space-md);
   flex-wrap: wrap;
 }
 
-.subscribe-input {
-  flex: 1;
-  min-width: 220px;
-  border: 1px solid var(--border-primary);
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  padding: 12px 14px;
+/* Google renders the button in an iframe, so it can only be positioned,
+   not restyled. The dark GSI theme already matches the terminal palette. */
+.google-signin {
+  min-height: 44px;
+  color-scheme: light;
+}
+
+.subscribe-pending {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  border-radius: var(--radius-sm);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  font-size: 0.75rem;
+  color: var(--green-dim, var(--green));
 }
 
-.subscribe-input::placeholder {
+.subscribe-fineprint {
+  margin-top: var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
   color: var(--text-dim);
-}
-
-.subscribe-input:focus {
-  outline: none;
-  border-color: var(--green-dim);
-  box-shadow: 0 0 0 1px rgba(0, 255, 65, 0.2);
-}
-
-.subscribe-input:disabled {
-  opacity: 0.6;
-}
-
-.subscribe-btn {
-  white-space: nowrap;
+  max-width: 320px;
+  line-height: 1.6;
 }
 
 .subscribe-message {
@@ -223,12 +215,9 @@
 }
 
 @media (max-width: 480px) {
-  .subscribe-form-row {
+  .subscribe-oauth {
     flex-direction: column;
-  }
-
-  .subscribe-btn {
-    width: 100%;
+    align-items: flex-start;
   }
 }
 
