@@ -1,5 +1,5 @@
 const axios = require("axios");
-require("dotenv").config();
+require("../../config/env");
 const { isTechArticle } = require("../utils/techFilter");
 
 const NEWS_API_KEY = process.env.NEWS_API_KEY;

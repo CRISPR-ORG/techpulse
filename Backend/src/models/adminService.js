@@ -1,4 +1,4 @@
-const { supabase, isDatabaseReady } = require("../config/supabaseClient");
+const { rows, one, query, isDatabaseReady } = require("../config/db");
 const { fallbackStore } = require("./fallbackStore");
 
 // Campus Pulse admin credentials. Env vars win so deployments can rotate them
@@ -7,7 +7,7 @@ const DEFAULT_ADMIN_USERNAME = "crisprisbest";
 const DEFAULT_ADMIN_PASSWORD = "youcan'tseeme";
 
 // A stable UUID lets the env-configured admin own articles the same way a
-// database-backed admin does, both in Supabase and in the local store.
+// database-backed admin does, both in Postgres and in the local store.
 const ENV_ADMIN_ID = "a0000000-0000-4000-8000-000000000001";
 
 function normalizeIdentifier(value) {
@@ -44,75 +44,101 @@ async function findAdminByIdentifier(identifier) {
   if (!normalized) return null;
   if (!(await isDatabaseReady())) return null;
 
-  let byUsername = null;
-  const usernameResult = await supabase
-    .from("admin_users")
-    .select("id, username, email, role, is_active")
-    .eq("username", normalized)
-    .limit(1)
-    .maybeSingle();
-
-  if (!usernameResult.error) {
-    byUsername = usernameResult.data;
+  try {
+    return await one(
+      `SELECT id, username, email, role, is_active
+         FROM admin_users
+        WHERE (username = $1 OR email = $1)
+          AND is_active
+        LIMIT 1`,
+      [normalized],
+    );
+  } catch (err) {
+    console.error("[Admin] Lookup failed:", err.message || err);
+    return null;
   }
-
-  if (byUsername && byUsername.is_active !== false) {
-    return byUsername;
-  }
-
-  const emailResult = await supabase
-    .from("admin_users")
-    .select("id, username, email, role, is_active")
-    .eq("email", normalized)
-    .limit(1)
-    .maybeSingle();
-
-  if (emailResult.error) return null;
-  if (emailResult.data && emailResult.data.is_active !== false) {
-    return emailResult.data;
-  }
-
-  return null;
 }
 
 /**
- * Verify admin login credentials
- * Returns admin info if valid, null if invalid
+ * Give the env-configured admin a real `admin_users` row.
+ *
+ * `articles.published_by_admin_id` is a foreign key, so without a row the
+ * env admin's posts could not be attributed - the insert would be rejected
+ * and the post would only survive in the local store. The stored hash is a
+ * random value that nothing can match on purpose: this account authenticates
+ * against the env vars, never against the database.
+ *
+ * Runs once per process, on the first login attempt.
+ */
+let envAdminPromise = null;
+
+async function ensureEnvAdminRow() {
+  const configured = getConfiguredAdmin();
+  if (!configured || !isUuid(configured.id)) return;
+  if (!(await isDatabaseReady())) return;
+
+  if (!envAdminPromise) {
+    envAdminPromise = (async () => {
+      try {
+        await query(
+          `INSERT INTO admin_users (id, username, email, password_hash, role)
+                VALUES ($1, $2, $3,
+                        crypt(gen_random_uuid()::text, gen_salt('bf', 10)),
+                        'admin')
+           ON CONFLICT DO NOTHING`,
+          [
+            configured.id,
+            configured.username || "admin",
+            configured.email || null,
+          ],
+        );
+      } catch (err) {
+        console.error("[Admin] Env admin row setup failed:", err.message || err);
+      }
+    })();
+  }
+
+  return envAdminPromise;
+}
+
+/**
+ * Verify admin login credentials.
+ * Returns admin info if valid, null if invalid.
+ *
+ * Two sources, in order: an `admin_users` row whose bcrypt `password_hash`
+ * matches (hashing stays in Postgres via pgcrypto's `crypt`, so the plaintext
+ * is only ever compared inside the database), then the env-configured admin,
+ * which keeps the portal reachable before any row exists.
  */
 async function verifyAdminLogin(identifier, password) {
   try {
     const normalizedIdentifier = normalizeIdentifier(identifier);
+    if (!normalizedIdentifier || !password) return null;
 
     if (await isDatabaseReady()) {
-      // Preferred RPC signature (username/email identifier)
-      let { data, error } = await supabase.rpc("verify_admin_login", {
-        p_identifier: normalizedIdentifier,
-        p_password: password,
-      });
+      try {
+        const match = await one(
+          `SELECT id, username, email, full_name, role, is_active
+             FROM admin_users
+            WHERE (username = $1 OR email = $1)
+              AND is_active
+              AND password_hash = crypt($2, password_hash)
+            LIMIT 1`,
+          [normalizedIdentifier, password],
+        );
 
-      // Backward-compatible fallback for older SQL function signature
-      if (error) {
-        const fallbackResult = await supabase.rpc("verify_admin_login", {
-          p_email: normalizedIdentifier,
-          p_password: password,
-        });
-
-        data = fallbackResult.data;
-        error = fallbackResult.error;
-      }
-
-      if (error) {
-        console.error("[Admin] Verify error:", error.message || error);
-      } else if (data && data.length > 0) {
-        return {
-          ...data[0],
-          auth_source: "database",
-        };
+        if (match) {
+          return { ...match, auth_source: "database" };
+        }
+      } catch (err) {
+        console.error("[Admin] Verify error:", err.message || err);
       }
     }
 
     const configured = getConfiguredAdmin();
     if (!configured) return null;
+
+    await ensureEnvAdminRow();
 
     const identifierMatches =
       normalizedIdentifier === configured.username ||
@@ -127,10 +153,7 @@ async function verifyAdminLogin(identifier, password) {
     );
 
     if (existingAdmin) {
-      return {
-        ...existingAdmin,
-        auth_source: "env",
-      };
+      return { ...existingAdmin, auth_source: "env" };
     }
 
     return {
@@ -147,77 +170,29 @@ async function verifyAdminLogin(identifier, password) {
   }
 }
 
-/**
- * Get admin by ID
- */
+/** Get admin by ID. */
 async function getAdminById(adminId) {
+  if (!isUuid(adminId) || !(await isDatabaseReady())) return null;
+
   try {
-    if (!(await isDatabaseReady())) return null;
-
-    const { data, error } = await supabase
-      .from("admin_users")
-      .select("id, username, email, full_name, role, is_active")
-      .eq("id", adminId)
-      .single();
-
-    if (error) {
-      console.error("[Admin] Fetch error:", error.message || error);
-      return null;
-    }
-
-    return data;
+    return await one(
+      `SELECT id, username, email, full_name, role, is_active
+         FROM admin_users
+        WHERE id = $1`,
+      [adminId],
+    );
   } catch (err) {
-    console.error("[Admin] Unexpected error:", err);
+    console.error("[Admin] Fetch error:", err.message || err);
     return null;
   }
 }
 
 /**
- * Create manual story by admin
- */
-async function createManualStory(
-  adminId,
-  title,
-  category,
-  mainImage = null,
-  description = null,
-) {
-  try {
-    // Generate slug
-    const slug = title
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
-
-    const { data, error } = await supabase
-      .from("stories")
-      .insert([
-        {
-          title,
-          slug,
-          category,
-          main_image: mainImage,
-          sources_count: 0,
-        },
-      ])
-      .select("*")
-      .single();
-
-    if (error) {
-      console.error("[Admin] Story creation error:", error);
-      return null;
-    }
-
-    return data;
-  } catch (err) {
-    console.error("[Admin] Unexpected error:", err);
-    return null;
-  }
-}
-
-/**
- * Create manual article by admin for a story
+ * Create a manual article by an admin, for a story.
+ *
+ * The local store is written first: it is the source of truth whenever
+ * Postgres is not configured, and it keeps the post on disk across restarts
+ * either way.
  */
 async function createManualArticle(
   adminId,
@@ -238,8 +213,6 @@ async function createManualArticle(
     published_at: publishedAt || new Date().toISOString(),
   };
 
-  // Local store first: it is the source of truth whenever Supabase is not set
-  // up, and it keeps the post on disk across restarts either way.
   const localArticle = fallbackStore.insertAdminArticle(
     articleInput,
     storyId,
@@ -254,51 +227,45 @@ async function createManualArticle(
   }
 
   try {
-    const payload = { story_id: storyId, ...articleInput };
+    const created = await one(
+      `INSERT INTO articles
+              (story_id, title, description, url, source_name, image_url,
+               published_at, published_by_admin_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7,
+               -- Resolved through a lookup so a stale or unknown admin id
+               -- becomes NULL instead of tripping the foreign key and losing
+               -- the whole post.
+               (SELECT id FROM admin_users WHERE id = $8))
+       ON CONFLICT (url) DO NOTHING
+       RETURNING *`,
+      [
+        storyId,
+        articleInput.title,
+        articleInput.description,
+        articleInput.url,
+        articleInput.source_name,
+        articleInput.image_url,
+        articleInput.published_at,
+        isUuid(adminId) ? adminId : null,
+      ],
+    );
 
-    if (isUuid(adminId)) {
-      payload.published_by_admin_id = adminId;
-    }
+    // No row back means the URL is already published - a real rejection, so
+    // the caller gets null and answers 409.
+    if (!created) return null;
 
-    let { data, error } = await supabase
-      .from("articles")
-      .insert([payload])
-      .select("*")
-      .single();
-
-    // Retry without the admin link when the column or its FK target is absent
-    // (migration 005/006 not applied yet).
-    if (error && String(error.message || "").includes("published_by_admin_id")) {
-      const fallbackResult = await supabase
-        .from("articles")
-        .insert([{ story_id: storyId, ...articleInput }])
-        .select("*")
-        .single();
-
-      data = fallbackResult.data;
-      error = fallbackResult.error;
-    }
-
-    if (error) {
-      console.error("[Admin] Article creation error:", error.message || error);
-      // The post is still readable from the local store, so do not fail the
-      // request just because the database write did not land.
-      return localArticle;
-    }
-
-    return data;
+    return created;
   } catch (err) {
-    console.error("[Admin] Unexpected error:", err.message || err);
+    console.error("[Admin] Article creation error:", err.message || err);
+    // The post is still readable from the local store, so do not fail the
+    // request just because the database write did not land.
     return localArticle;
   }
 }
 
 /**
- * Get admin-published articles
- */
-/**
  * Merge database rows with local-store rows, de-duplicated by URL.
- * Database rows win, so ids stay stable once Supabase is available.
+ * Database rows win, so ids stay stable once Postgres is available.
  */
 function mergeArticlesByUrl(primary, secondary) {
   const seen = new Set(
@@ -318,6 +285,7 @@ function mergeArticlesByUrl(primary, secondary) {
   );
 }
 
+/** Articles published through the admin portal by one admin. */
 async function getAdminPublishedArticles(adminId, limit = 20, offset = 0) {
   const localArticles = fallbackStore.getAdminArticles(adminId, limit, offset);
 
@@ -326,24 +294,17 @@ async function getAdminPublishedArticles(adminId, limit = 20, offset = 0) {
   }
 
   try {
-    const { data, error } = await supabase
-      .from("articles")
-      .select("*")
-      .eq("published_by_admin_id", adminId)
-      .order("published_at", { ascending: false })
-      .range(offset, offset + limit - 1);
+    const data = await rows(
+      `SELECT * FROM articles
+        WHERE published_by_admin_id = $1
+        ORDER BY published_at DESC
+        LIMIT $2 OFFSET $3`,
+      [adminId, limit, offset],
+    );
 
-    if (error) {
-      console.error(
-        "[Admin] Published articles fetch error:",
-        error.message || error,
-      );
-      return localArticles;
-    }
-
-    return mergeArticlesByUrl(data || [], localArticles).slice(0, limit);
+    return mergeArticlesByUrl(data, localArticles).slice(0, limit);
   } catch (err) {
-    console.error("[Admin] Unexpected error:", err.message || err);
+    console.error("[Admin] Published articles fetch error:", err.message || err);
     return localArticles;
   }
 }
@@ -351,7 +312,6 @@ async function getAdminPublishedArticles(adminId, limit = 20, offset = 0) {
 module.exports = {
   verifyAdminLogin,
   getAdminById,
-  createManualStory,
   createManualArticle,
   getAdminPublishedArticles,
 };

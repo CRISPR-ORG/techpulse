@@ -1,5 +1,5 @@
 const Redis = require("ioredis");
-require("dotenv").config();
+require("./env");
 
 const REDIS_ENABLED =
   process.env.REDIS_ENABLED === "true" ||

@@ -1,4 +1,4 @@
-const { supabase, isDatabaseReady } = require("../config/supabaseClient");
+const { rows, isDatabaseReady } = require("../config/db");
 const { fallbackStore } = require("../models/fallbackStore");
 const { getJSON, setJSON } = require("../services/cache/cacheService");
 const { cacheKeys, CACHE_TTL } = require("../services/cache/cacheKeys");
@@ -20,16 +20,22 @@ async function searchStories(req, res) {
 
     if (ready) {
       try {
-        const { data, error } = await supabase
-          .from("stories")
-          .select("*")
-          .ilike("title", `%${normalizedQuery}%`);
+        // The query text is bound as a parameter, not interpolated: a title
+        // search must never be able to alter the statement. `%` and `_` are
+        // escaped so a search for them matches literally.
+        const pattern = `%${normalizedQuery.replace(/[\\%_]/g, "\\$&")}%`;
 
-        if (!error && Array.isArray(data) && data.length > 0) {
-          payload = data;
-        }
+        const data = await rows(
+          `SELECT * FROM stories
+            WHERE title ILIKE $1 ESCAPE '\\'
+            ORDER BY published_at DESC
+            LIMIT 100`,
+          [pattern],
+        );
+
+        if (data.length > 0) payload = data;
       } catch (err) {
-        // ignore
+        console.error("[Search] Query failed:", err.message || err);
       }
     }
 

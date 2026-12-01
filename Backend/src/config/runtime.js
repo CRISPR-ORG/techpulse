@@ -7,7 +7,7 @@
  * disk therefore has to become a no-op there: the write either throws (EROFS)
  * or silently produces a file that the next invocation cannot see.
  *
- * Redis is the durable cache in that environment, and Supabase is the durable
+ * Redis is the durable cache in that environment, and Postgres is the durable
  * store. Both are network services, so both survive between invocations.
  */
 

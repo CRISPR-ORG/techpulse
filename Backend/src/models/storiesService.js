@@ -1,8 +1,5 @@
-const {
-  supabase,
-  isDatabaseReady,
-  supportsStoryPublishedAt,
-} = require("../config/supabaseClient");
+const crypto = require("crypto");
+const { rows, one, query, isDatabaseReady } = require("../config/db");
 const { fallbackStore } = require("./fallbackStore");
 const { isTechArticle } = require("../services/utils/techFilter");
 
@@ -32,7 +29,7 @@ function storyTimestamp(story) {
 
 /**
  * Stamp each story with its newest article's published_at.
- * One extra lookup for the whole scanned window, not one per story.
+ * One grouped query for the whole scanned window, not one per story.
  */
 async function attachRecency(stories) {
   if (!Array.isArray(stories) || stories.length === 0) return stories;
@@ -40,30 +37,27 @@ async function attachRecency(stories) {
   const recency = fallbackStore.getStoryRecencyMap();
 
   if (await isDatabaseReady()) {
-    const ids = stories.map((story) => story.id);
+    try {
+      const ids = stories.map((story) => story.id);
+      const result = await rows(
+        `SELECT story_id, MAX(published_at) AS published_at
+           FROM articles
+          WHERE story_id = ANY($1::uuid[])
+          GROUP BY story_id`,
+        [ids],
+      );
 
-    // Chunked so a large scan does not blow past request length limits.
-    for (let i = 0; i < ids.length; i += 200) {
-      try {
-        const { data: rows, error } = await supabase
-          .from("articles")
-          .select("story_id, published_at")
-          .in("story_id", ids.slice(i, i + 200));
+      for (const row of result) {
+        const at = Date.parse(row.published_at || "");
+        if (Number.isNaN(at)) continue;
 
-        if (error || !Array.isArray(rows)) continue;
-
-        for (const row of rows) {
-          const at = Date.parse(row.published_at || "");
-          if (Number.isNaN(at)) continue;
-
-          const current = recency.get(row.story_id);
-          if (current === undefined || at > current) {
-            recency.set(row.story_id, at);
-          }
+        const current = recency.get(row.story_id);
+        if (current === undefined || at > current) {
+          recency.set(row.story_id, at);
         }
-      } catch {
-        // Keep whatever recency the local store already provided.
       }
+    } catch {
+      // Keep whatever recency the local store already provided.
     }
   }
 
@@ -78,114 +72,110 @@ async function attachRecency(stories) {
   });
 }
 
-function aggregateClicks(rows = []) {
-  const counts = new Map();
+/**
+ * `stories.slug` is UNIQUE, and two different titles can reduce to the same
+ * base slug ("Rust 2.0 released!" and "Rust 2.0 released?"), as can the same
+ * title filed under two categories. A short hash of category + title keeps
+ * those apart; deriving it from the content rather than at random keeps it
+ * stable, so the same story resolves to the same slug on every call.
+ */
+function buildSlug(title, category) {
+  const base = String(title || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
 
-  for (const row of rows) {
-    const storyId = row?.story_id;
-    if (!storyId) continue;
-    counts.set(storyId, (counts.get(storyId) || 0) + 1);
-  }
+  const hash = crypto
+    .createHash("sha1")
+    .update(`${category || ""}::${title || ""}`)
+    .digest("hex")
+    .slice(0, 8);
 
-  return counts;
+  return base ? `${base}-${hash}` : `story-${hash}`;
 }
 
 /**
- * Create or retrieve a story by title and category
- * Returns story ID for article linking
+ * Create or retrieve a story by title and category.
+ * Returns story ID for article linking.
  */
 async function getOrCreateStory(title, category = "technology", mainImage = null) {
   const fallbackId = fallbackStore.getOrCreateStory(title, category, mainImage);
 
-  const ready = await isDatabaseReady();
-  if (!ready) {
+  if (!(await isDatabaseReady())) {
     return fallbackId;
   }
 
   try {
-    const slug = String(title || "")
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
+    const existing = await one(
+      `SELECT id FROM stories WHERE title = $1 AND category = $2 LIMIT 1`,
+      [title, category],
+    );
 
-    const { data: existing, error: searchError } = await supabase
-      .from("stories")
-      .select("id")
-      .eq("title", title)
-      .eq("category", category)
-      .limit(1);
+    if (existing) return existing.id;
 
-    if (searchError) {
-      return fallbackId;
-    }
+    // ON CONFLICT covers the race where a concurrent call inserted the same
+    // story between the SELECT above and this INSERT: the slug is derived
+    // from category + title, so a conflict is the very same story and its id
+    // is what the caller wants back.
+    const created = await one(
+      `INSERT INTO stories (title, slug, category, main_image, sources_count)
+            VALUES ($1, $2, $3, $4, 0)
+       ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title
+         RETURNING id`,
+      [title, buildSlug(title, category), category, mainImage],
+    );
 
-    if (existing && existing.length > 0) {
-      return existing[0].id;
-    }
-
-    const { data: newStory, error: insertError } = await supabase
-      .from("stories")
-      .insert([
-        {
-          title,
-          slug: slug || `story-${Date.now()}`,
-          category,
-          main_image: mainImage,
-          sources_count: 0,
-        },
-      ])
-      .select("id")
-      .single();
-
-    if (insertError) {
-      return fallbackId;
-    }
-
-    return newStory.id;
+    return created ? created.id : fallbackId;
   } catch (err) {
+    console.error("[Stories] getOrCreateStory failed:", err.message || err);
     return fallbackId;
   }
 }
 
-/**
- * Get stories with optional filters and pagination
- */
-// The tech filter runs in JS, not SQL, so a page has to be filled by scanning a
-// window of recent stories and paginating the survivors. Paginating first would
-// hand back a short page (20 rows in, ~13 tech stories out) and, worse, make the
-// caller believe it had reached the end of the feed.
+// When the local store is serving, the tech filter runs in JS, so a page has
+// to be filled by scanning a window of recent stories and paginating the
+// survivors. Paginating first would hand back a short page (20 rows in, ~13
+// tech stories out) and make the caller believe it had reached the feed's end.
 const MAX_STORY_SCAN = 1000;
+
+/** Category filter shared by the feed queries. */
+function categoryClause(category, paramIndex) {
+  return category
+    ? { sql: `category = $${paramIndex}`, params: [category] }
+    : { sql: `category <> 'campus-pulse'`, params: [] };
+}
 
 /**
  * Ordered page of stories straight from the database.
  *
- * Available once migration 007 adds `stories.published_at`. Ingest already
- * decides what counts as tech, so nothing needs filtering afterwards and the
- * feed is a plain indexed ORDER BY / LIMIT / OFFSET - no scan ceiling, so the
- * feed can be paged through indefinitely.
+ * Ingest already decides what counts as tech, so nothing needs filtering
+ * afterwards and the feed is a plain indexed ORDER BY / LIMIT / OFFSET - no
+ * scan ceiling, so the feed can be paged through indefinitely.
  */
 async function getStoriesFromDatabase(category, limit, offset) {
-  let query = supabase.from("stories").select("*");
+  const where = categoryClause(category, 1);
+  const params = [...where.params, limit, offset];
 
-  if (category) {
-    query = query.eq("category", category);
-  } else {
-    query = query.neq("category", "campus-pulse");
+  try {
+    return await rows(
+      `SELECT * FROM stories
+        WHERE ${where.sql}
+        ORDER BY published_at DESC
+        LIMIT $${where.params.length + 1} OFFSET $${where.params.length + 2}`,
+      params,
+    );
+  } catch (err) {
+    console.error("[Stories] Feed query failed:", err.message || err);
+    return null;
   }
-
-  const { data, error } = await query
-    .order("published_at", { ascending: false })
-    .range(offset, offset + limit - 1);
-
-  if (error) return null;
-  return Array.isArray(data) ? data : [];
 }
 
 async function getStories(category = null, limit = 20, offset = 0) {
   const ready = await isDatabaseReady();
 
-  if (ready && (await supportsStoryPublishedAt())) {
+  if (ready) {
     const page = await getStoriesFromDatabase(category, limit, offset);
 
     // An empty page is a real end-of-feed answer, so only fall through when
@@ -198,42 +188,13 @@ async function getStories(category = null, limit = 20, offset = 0) {
     }
   }
 
-  // Fallback: scan a fixed window and order in JS. Used before migration 007
-  // and whenever the local store is serving.
+  // Local store: scan a fixed window and order in JS.
   //
   // The window must be identical for every page. Sizing it from `offset` lets
   // a later page admit stories the earlier pages never considered, and because
   // the sort key (publication time) differs from the scan order (ingest time),
   // those stories resurface mid-feed as duplicates.
-  const scanSize = MAX_STORY_SCAN;
-  let stories = [];
-
-  if (ready) {
-    try {
-      let query = supabase.from("stories").select("*");
-
-      if (category) {
-        query = query.eq("category", category);
-      } else {
-        query = query.neq("category", "campus-pulse");
-      }
-
-      const { data, error } = await query
-        .order("created_at", { ascending: false })
-        .range(0, scanSize - 1);
-
-      if (!error && Array.isArray(data) && data.length > 0) {
-        stories = data;
-      }
-    } catch (err) {
-      stories = [];
-    }
-  }
-
-  if (!stories || stories.length === 0) {
-    stories = fallbackStore.getStories(category, scanSize, 0);
-  }
-
+  const stories = fallbackStore.getStories(category, MAX_STORY_SCAN, 0);
   const ordered = sortByNewestFirst(await attachRecency(stories));
 
   if (category === "campus-pulse") {
@@ -244,59 +205,25 @@ async function getStories(category = null, limit = 20, offset = 0) {
 }
 
 /**
- * Count every tech story available, so callers can show a real total
- * instead of inferring the end of the feed from a short page.
+ * Count every story available, so callers can show a real total instead of
+ * inferring the end of the feed from a short page.
  */
 async function countStories(category = null) {
-  const ready = await isDatabaseReady();
-
-  if (ready) {
+  if (await isDatabaseReady()) {
     try {
-      let query = supabase
-        .from("stories")
-        .select("*", { count: "exact", head: true });
+      const where = categoryClause(category, 1);
+      const row = await one(
+        `SELECT COUNT(*)::int AS count FROM stories WHERE ${where.sql}`,
+        where.params,
+      );
 
-      if (category) {
-        query = query.eq("category", category);
-      } else {
-        query = query.neq("category", "campus-pulse");
-      }
-
-      const { count, error } = await query;
-      if (!error && Number.isFinite(count)) return count;
-    } catch {
-      // Fall through to the scan below.
-    }
-  }
-
-  let stories = [];
-
-  if (ready) {
-    try {
-      let query = supabase.from("stories").select("*");
-
-      if (category) {
-        query = query.eq("category", category);
-      } else {
-        query = query.neq("category", "campus-pulse");
-      }
-
-      const { data, error } = await query
-        .order("created_at", { ascending: false })
-        .range(0, MAX_STORY_SCAN - 1);
-
-      if (!error && Array.isArray(data) && data.length > 0) {
-        stories = data;
-      }
+      if (row && Number.isFinite(row.count)) return row.count;
     } catch (err) {
-      stories = [];
+      console.error("[Stories] Count failed:", err.message || err);
     }
   }
 
-  if (!stories || stories.length === 0) {
-    stories = fallbackStore.getStories(category, MAX_STORY_SCAN, 0);
-  }
-
+  const stories = fallbackStore.getStories(category, MAX_STORY_SCAN, 0);
   if (category === "campus-pulse") return stories.length;
   return stories.filter(isTechStory).length;
 }
@@ -310,100 +237,56 @@ async function deleteStoryIfEmpty(storyId) {
 
   const removedLocally = fallbackStore.deleteStoryIfEmpty(storyId);
 
-  const ready = await isDatabaseReady();
-  if (!ready) return removedLocally;
+  if (!(await isDatabaseReady())) return removedLocally;
 
   try {
-    const { data: articles, error: articlesError } = await supabase
-      .from("articles")
-      .select("id")
-      .eq("story_id", storyId)
-      .limit(1);
+    const result = await query(
+      `DELETE FROM stories s
+             WHERE s.id = $1
+               AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.story_id = s.id)`,
+      [storyId],
+    );
 
-    if (articlesError || (articles && articles.length > 0)) {
-      return removedLocally;
-    }
-
-    const { error } = await supabase.from("stories").delete().eq("id", storyId);
-    return !error;
+    return result.rowCount > 0;
   } catch (err) {
+    console.error("[Stories] Empty-story cleanup failed:", err.message || err);
     return removedLocally;
   }
 }
 
-/**
- * Update story's sources_count
- */
+/** Recount how many distinct sources back a story. */
 async function updateStorySourcesCount(storyId) {
   fallbackStore.updateStorySourcesCount(storyId);
 
-  const ready = await isDatabaseReady();
-  if (!ready) {
-    return true;
-  }
+  if (!(await isDatabaseReady())) return true;
 
   try {
-    const { error } = await supabase.rpc("refresh_story_sources_count", {
-      target_story_id: storyId,
-    });
-
-    if (error) {
-      return false;
-    }
-
+    await query(`SELECT refresh_story_sources_count($1)`, [storyId]);
     return true;
   } catch (err) {
+    console.error("[Stories] sources_count refresh failed:", err.message || err);
     return false;
   }
 }
 
-/**
- * Get trending stories by clicks in last N days
- */
+/** Get trending stories by clicks in the last N days. */
 async function getTrendingStories(days = 7, limit = 10) {
-  const ready = await isDatabaseReady();
   let stories = [];
 
-  if (ready) {
+  if (await isDatabaseReady()) {
     try {
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - days);
-
-      const { data: clicksRows, error } = await supabase
-        .from("story_clicks")
-        .select("story_id")
-        .gte("clicked_at", startDate.toISOString())
-        .order("clicked_at", { ascending: false });
-
-      if (!error && Array.isArray(clicksRows) && clicksRows.length > 0) {
-        const clickCounts = aggregateClicks(clicksRows);
-        const rankedStoryIds = [...clickCounts.entries()]
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, limit)
-          .map(([storyId]) => storyId);
-
-        if (rankedStoryIds.length > 0) {
-          const { data: dbStories, error: storyError } = await supabase
-            .from("stories")
-            .select("*")
-            .in("id", rankedStoryIds);
-
-          if (!storyError && Array.isArray(dbStories)) {
-            const storyMap = new Map(dbStories.map((story) => [story.id, story]));
-            stories = rankedStoryIds
-              .map((storyId) => {
-                const story = storyMap.get(storyId);
-                if (!story) return null;
-                return {
-                  ...story,
-                  click_count: clickCounts.get(storyId) || 0,
-                };
-              })
-              .filter(Boolean);
-          }
-        }
-      }
+      stories = await rows(
+        `SELECT s.*, COUNT(c.id)::int AS click_count
+           FROM story_clicks c
+           JOIN stories s ON s.id = c.story_id
+          WHERE c.clicked_at >= now() - ($1 || ' days')::interval
+          GROUP BY s.id
+          ORDER BY click_count DESC, MAX(c.clicked_at) DESC
+          LIMIT $2`,
+        [String(days), limit],
+      );
     } catch (err) {
+      console.error("[Stories] Trending query failed:", err.message || err);
       stories = [];
     }
   }

@@ -1,4 +1,4 @@
-const { supabase } = require("../models");
+const { articlesService } = require("../models");
 const { getJSON, setJSON } = require("../services/cache/cacheService");
 const { cacheKeys, CACHE_TTL } = require("../services/cache/cacheKeys");
 
@@ -12,17 +12,12 @@ async function getArticleById(req, res) {
       return res.json(cached);
     }
 
-    const { data, error } = await supabase
-      .from("articles")
-      .select("*")
-      .eq("id", articleId)
-      .single();
+    const article = await articlesService.getArticleById(articleId);
 
-    if (error || !data)
-      return res.status(404).json({ error: "Article not found" });
+    if (!article) return res.status(404).json({ error: "Article not found" });
 
-    await setJSON(key, data, CACHE_TTL.ARTICLE_BY_ID);
-    res.json(data);
+    await setJSON(key, article, CACHE_TTL.ARTICLE_BY_ID);
+    res.json(article);
   } catch (err) {
     res.status(500).json({ error: "Server error" });
   }

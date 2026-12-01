@@ -1,47 +1,16 @@
 const crypto = require("crypto");
-const {
-  supabase,
-  isDatabaseReady,
-  supportsStoryPublishedAt,
-} = require("../config/supabaseClient");
+const { rows, query, isDatabaseReady } = require("../config/db");
 const { fallbackStore } = require("./fallbackStore");
 
-// Supabase filters travel in the query string, so `.in()` lists have to stay
-// well under URL length limits.
-const QUERY_CHUNK = 150;
-const INSERT_CHUNK = 300;
-
-// Article URLs are long and vary wildly in length, so batching them by count
-// produces request URIs big enough that the connection is reset mid-flight
-// ("TypeError: fetch failed"). Budget by characters instead.
-const URL_FILTER_BUDGET = 2000;
+// Rows per INSERT. Values travel as arrays bound to a handful of parameters,
+// so this is about statement size and memory, not Postgres' parameter limit.
+const INSERT_CHUNK = 500;
 
 function chunk(items, size) {
   const out = [];
   for (let i = 0; i < items.length; i += size) {
     out.push(items.slice(i, i + size));
   }
-  return out;
-}
-
-/** Split values so each batch stays within a total character budget. */
-function chunkByLength(values, budget) {
-  const out = [];
-  let current = [];
-  let used = 0;
-
-  for (const value of values) {
-    const cost = String(value).length + 3; // value plus separator/quoting
-    if (current.length > 0 && used + cost > budget) {
-      out.push(current);
-      current = [];
-      used = 0;
-    }
-    current.push(value);
-    used += cost;
-  }
-
-  if (current.length > 0) out.push(current);
   return out;
 }
 
@@ -95,90 +64,107 @@ function dedupeCandidates(articles) {
   return [...byUrl.values()];
 }
 
-async function selectWithRetry(build, label, attempts = 3) {
-  for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    const { data, error } = await build();
-    if (!error) return data || [];
-
-    if (attempt === attempts) {
-      console.error(`[Ingest] ${label} failed:`, error.message);
-      return null;
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
-  }
-
-  return null;
-}
-
+/** URLs already in the database, from the candidate list. */
 async function findExistingUrls(urls) {
   const found = new Set();
 
-  for (const part of chunkByLength(urls, URL_FILTER_BUDGET)) {
-    const rows = await selectWithRetry(
-      () => supabase.from("articles").select("url").in("url", part),
-      "URL lookup",
+  try {
+    const existing = await rows(
+      `SELECT url FROM articles WHERE url = ANY($1::text[])`,
+      [urls],
     );
 
-    // A null result means the chunk is unknown, not that it is new. The
-    // article upsert below still refuses duplicates, so this stays correct.
-    for (const row of rows || []) found.add(row.url);
+    for (const row of existing) found.add(row.url);
+  } catch (err) {
+    // A failed lookup means these URLs are unknown, not that they are new.
+    // The ON CONFLICT clause on the insert still refuses duplicates, so
+    // continuing is safe.
+    console.error("[Ingest] URL lookup failed:", err.message || err);
   }
 
   return found;
 }
 
+/** slug -> story id, for slugs that already exist. */
 async function findExistingStorySlugs(slugs) {
   const map = new Map();
 
-  for (const part of chunk(slugs, QUERY_CHUNK)) {
-    const rows = await selectWithRetry(
-      () => supabase.from("stories").select("id, slug").in("slug", part),
-      "Story lookup",
+  try {
+    const existing = await rows(
+      `SELECT id, slug FROM stories WHERE slug = ANY($1::text[])`,
+      [slugs],
     );
 
-    for (const row of rows || []) map.set(row.slug, row.id);
+    for (const row of existing) map.set(row.slug, row.id);
+  } catch (err) {
+    console.error("[Ingest] Story lookup failed:", err.message || err);
   }
 
   return map;
 }
 
-async function insertStories(rows) {
+/** Insert new stories, returning slug -> id for the rows that landed. */
+async function insertStories(storyRows) {
   const map = new Map();
 
-  for (const part of chunk(rows, INSERT_CHUNK)) {
-    const { data, error } = await supabase
-      .from("stories")
-      .insert(part)
-      .select("id, slug");
+  for (const part of chunk(storyRows, INSERT_CHUNK)) {
+    try {
+      const created = await rows(
+        `INSERT INTO stories
+                (title, slug, category, main_image, sources_count, published_at)
+         SELECT * FROM UNNEST(
+                  $1::text[], $2::text[], $3::text[], $4::text[],
+                  $5::int[], $6::timestamptz[])
+         ON CONFLICT (slug) DO NOTHING
+         RETURNING id, slug`,
+        [
+          part.map((r) => r.title),
+          part.map((r) => r.slug),
+          part.map((r) => r.category),
+          part.map((r) => r.main_image),
+          part.map((r) => r.sources_count),
+          part.map((r) => r.published_at),
+        ],
+      );
 
-    if (error) {
-      console.error("[Ingest] Story insert failed:", error.message);
-      continue;
+      for (const row of created) map.set(row.slug, row.id);
+    } catch (err) {
+      console.error("[Ingest] Story insert failed:", err.message || err);
     }
-
-    for (const row of data || []) map.set(row.slug, row.id);
   }
 
   return map;
 }
 
-async function insertArticles(rows) {
+/** Insert articles, skipping URLs a concurrent run already claimed. */
+async function insertArticles(articleRows) {
   let inserted = 0;
 
-  for (const part of chunk(rows, INSERT_CHUNK)) {
-    // A concurrent run may have claimed some URLs since the lookup above.
-    const { data, error } = await supabase
-      .from("articles")
-      .upsert(part, { onConflict: "url", ignoreDuplicates: true })
-      .select("id");
+  for (const part of chunk(articleRows, INSERT_CHUNK)) {
+    try {
+      const created = await rows(
+        `INSERT INTO articles
+                (story_id, title, description, url, source_name, image_url, published_at)
+         SELECT * FROM UNNEST(
+                  $1::uuid[], $2::text[], $3::text[], $4::text[],
+                  $5::text[], $6::text[], $7::timestamptz[])
+         ON CONFLICT (url) DO NOTHING
+         RETURNING id`,
+        [
+          part.map((r) => r.story_id),
+          part.map((r) => r.title),
+          part.map((r) => r.description),
+          part.map((r) => r.url),
+          part.map((r) => r.source_name),
+          part.map((r) => r.image_url),
+          part.map((r) => r.published_at),
+        ],
+      );
 
-    if (error) {
-      console.error("[Ingest] Article insert failed:", error.message);
-      continue;
+      inserted += created.length;
+    } catch (err) {
+      console.error("[Ingest] Article insert failed:", err.message || err);
     }
-
-    inserted += (data || []).length;
   }
 
   return inserted;
@@ -196,37 +182,19 @@ async function insertArticles(rows) {
 async function removeStoriesWithoutArticles(storyIds) {
   if (storyIds.length === 0) return 0;
 
-  const linked = new Set();
-
-  for (const part of chunk(storyIds, QUERY_CHUNK)) {
-    const rows = await selectWithRetry(
-      () => supabase.from("articles").select("story_id").in("story_id", part),
-      "Orphan check",
+  try {
+    const result = await query(
+      `DELETE FROM stories s
+             WHERE s.id = ANY($1::uuid[])
+               AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.story_id = s.id)`,
+      [storyIds],
     );
 
-    // A failed check must not delete stories that may well have articles.
-    if (rows === null) {
-      part.forEach((id) => linked.add(id));
-      continue;
-    }
-
-    for (const row of rows) linked.add(row.story_id);
+    return result.rowCount || 0;
+  } catch (err) {
+    console.error("[Ingest] Orphan cleanup failed:", err.message || err);
+    return 0;
   }
-
-  const orphans = storyIds.filter((id) => !linked.has(id));
-  if (orphans.length === 0) return 0;
-
-  let removed = 0;
-  for (const part of chunk(orphans, QUERY_CHUNK)) {
-    const { error } = await supabase.from("stories").delete().in("id", part);
-    if (error) {
-      console.error("[Ingest] Orphan cleanup failed:", error.message);
-      continue;
-    }
-    removed += part.length;
-  }
-
-  return removed;
 }
 
 /**
@@ -241,29 +209,52 @@ async function removeStoriesWithoutArticles(storyIds) {
 async function sweepOrphanStories({ limit = 5000 } = {}) {
   if (!(await isDatabaseReady())) return 0;
 
-  const ids = [];
-  let from = 0;
-
-  while (ids.length < limit) {
-    const rows = await selectWithRetry(
-      () =>
-        supabase
-          .from("stories")
-          .select("id")
-          .neq("category", "campus-pulse")
-          .range(from, from + 999),
-      "Orphan sweep scan",
+  try {
+    // Campus Pulse posts are written by hand and may legitimately have no
+    // article yet, so they are left alone.
+    const result = await query(
+      `DELETE FROM stories
+             WHERE id IN (
+                   SELECT s.id
+                     FROM stories s
+                    WHERE s.category <> 'campus-pulse'
+                      AND NOT EXISTS (
+                          SELECT 1 FROM articles a WHERE a.story_id = s.id)
+                    LIMIT $1)`,
+      [limit],
     );
 
-    if (!rows || rows.length === 0) break;
+    return result.rowCount || 0;
+  } catch (err) {
+    console.error("[Ingest] Orphan sweep failed:", err.message || err);
+    return 0;
+  }
+}
 
-    ids.push(...rows.map((row) => row.id));
-    from += rows.length;
-    if (rows.length < 1000) break;
+/** Ingest into the local store when Postgres isn't available. */
+function ingestLocally(candidates) {
+  let inserted = 0;
+
+  for (const article of candidates) {
+    const storyId = fallbackStore.getOrCreateStory(
+      article.title,
+      article.category,
+      article.image_url,
+    );
+    if (!storyId) continue;
+
+    if (fallbackStore.insertArticle(article, storyId)) {
+      fallbackStore.updateStorySourcesCount(storyId);
+      inserted += 1;
+    }
   }
 
-  if (ids.length === 0) return 0;
-  return removeStoriesWithoutArticles(ids);
+  return {
+    candidates: candidates.length,
+    inserted,
+    skipped: candidates.length - inserted,
+    backend: "local",
+  };
 }
 
 /**
@@ -271,7 +262,7 @@ async function sweepOrphanStories({ limit = 5000 } = {}) {
  *
  * Set-based on purpose: the per-article path costs three round trips each,
  * which at ~200ms per call is over ten minutes for a 1,200-article run. This
- * does the same work in roughly twenty queries.
+ * does the same work in roughly half a dozen queries.
  */
 async function ingestArticles(articles) {
   const candidates = dedupeCandidates(articles);
@@ -281,28 +272,7 @@ async function ingestArticles(articles) {
   }
 
   if (!(await isDatabaseReady())) {
-    let inserted = 0;
-
-    for (const article of candidates) {
-      const storyId = fallbackStore.getOrCreateStory(
-        article.title,
-        article.category,
-        article.image_url,
-      );
-      if (!storyId) continue;
-
-      if (fallbackStore.insertArticle(article, storyId)) {
-        fallbackStore.updateStorySourcesCount(storyId);
-        inserted += 1;
-      }
-    }
-
-    return {
-      candidates: candidates.length,
-      inserted,
-      skipped: candidates.length - inserted,
-      backend: "local",
-    };
+    return ingestLocally(candidates);
   }
 
   const existingUrls = await findExistingUrls(candidates.map((a) => a.url));
@@ -313,14 +283,13 @@ async function ingestArticles(articles) {
       candidates: candidates.length,
       inserted: 0,
       skipped: candidates.length,
-      backend: "supabase",
+      backend: "postgres",
     };
   }
 
   const slugs = [...new Set(fresh.map((a) => a.slug))];
   const slugToStoryId = await findExistingStorySlugs(slugs);
 
-  const withPublishedAt = await supportsStoryPublishedAt();
   const newStoryRows = [];
   const seenSlugs = new Set();
 
@@ -335,10 +304,8 @@ async function ingestArticles(articles) {
       main_image: article.image_url || null,
       // Each ingested story starts with the one article that created it.
       sources_count: 1,
-      // Lets the feed order and paginate in the database (migration 007).
-      ...(withPublishedAt
-        ? { published_at: article.published_at || new Date().toISOString() }
-        : {}),
+      // The feed orders and paginates on this column.
+      published_at: article.published_at || new Date().toISOString(),
     });
   }
 
@@ -373,7 +340,7 @@ async function ingestArticles(articles) {
     skipped: candidates.length - inserted,
     storiesCreated: createdStoryIds.length - orphansRemoved,
     orphansRemoved,
-    backend: "supabase",
+    backend: "postgres",
   };
 }
 

@@ -1,146 +1,126 @@
-const { brevoRequest } = require("../services/brevoClient");
-
-const BREVO_CONTACTS_URL = "https://api.brevo.com/v3/contacts";
-// Digest signups are restricted to the college domain.
-const COLLEGE_EMAIL_PATTERN = /^[^\s@]+@iiitn\.ac\.in$/i;
+const { rows, one, query, isDatabaseReady } = require("../config/db");
 
 /**
- * Brevo list that holds digest subscribers (id #3, "TechPulse" in the Brevo
- * dashboard). Homepage signups are added here directly - Brevo is the
- * source of truth for who receives the 7AM digest, not a local table.
+ * Digest subscribers, stored in the `subscribers` table.
+ *
+ * Addresses only ever come from a verified Google ID token (the subscribe
+ * endpoint refuses anything else), so there is no confirmation step and no
+ * unverified address can get onto the list.
  */
-function getListId() {
-  return Number(process.env.BREVO_DIGEST_LIST_ID || 3);
-}
 
-function getApiKey() {
-  return process.env.BREVO_API_KEY || "";
-}
-
-function headers() {
-  return {
-    "api-key": getApiKey(),
-    "Content-Type": "application/json",
-    Accept: "application/json",
-  };
-}
+// Signups come from a verified Google account, so the address has already
+// been proven to belong to whoever signed in; this is only a shape check.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function normalizeEmail(email) {
   return String(email || "").trim().toLowerCase();
 }
 
-/** Whether a contact is already linked to the digest list specifically. */
-async function isOnDigestList(email) {
-  try {
-    const { data } = await brevoRequest({
-      method: "get",
-      url: `${BREVO_CONTACTS_URL}/${encodeURIComponent(email)}`,
-      headers: headers(),
-      timeout: 15000,
-    });
-
-    return Array.isArray(data?.listIds) && data.listIds.includes(getListId());
-  } catch (err) {
-    if (err.response?.status === 404) return false; // no such contact yet
-    throw err;
-  }
-}
-
-/** Add (or link) a contact to the digest list. Idempotent on re-subscribe. */
-async function subscribe(email) {
+/**
+ * Add a subscriber, or reactivate one who had unsubscribed.
+ *
+ * @param {string} email     Verified address (see services/googleAuth.js).
+ * @param {object} [profile] Optional { name, googleSub } from the token.
+ */
+async function subscribe(email, profile = {}) {
   const normalized = normalizeEmail(email);
-  if (!COLLEGE_EMAIL_PATTERN.test(normalized)) {
-    return { ok: false, error: "Only @iiitn.ac.in college email addresses can subscribe." };
+  if (!EMAIL_PATTERN.test(normalized)) {
+    return { ok: false, error: "That doesn't look like a valid email address." };
   }
 
-  if (!getApiKey()) {
-    return { ok: false, error: "BREVO_API_KEY is not set." };
+  if (!(await isDatabaseReady())) {
+    return {
+      ok: false,
+      retryable: true,
+      error: "Subscriptions are temporarily unavailable. Try again shortly.",
+    };
   }
 
   try {
-    if (await isOnDigestList(normalized)) {
-      return { ok: true, alreadySubscribed: true };
+    // `prior` reads the row as it was before the upsert (a CTE sees the
+    // snapshot taken at the start of the statement), which is what tells
+    // "already subscribed" apart from "signed up again after leaving".
+    const row = await one(
+      `WITH prior AS (
+            SELECT is_active FROM subscribers WHERE email = $1
+       ), upserted AS (
+            INSERT INTO subscribers (email, name, google_sub)
+                 VALUES ($1, $2, $3)
+            ON CONFLICT (email) DO UPDATE
+                 SET name            = COALESCE(EXCLUDED.name, subscribers.name),
+                     google_sub      = COALESCE(EXCLUDED.google_sub, subscribers.google_sub),
+                     is_active       = TRUE,
+                     unsubscribed_at = NULL,
+                     -- Coming back counts as a new signup date; staying
+                     -- subscribed leaves the original date alone.
+                     subscribed_at   = CASE
+                                         WHEN subscribers.is_active THEN subscribers.subscribed_at
+                                         ELSE now()
+                                       END
+            RETURNING id
+       )
+       SELECT (SELECT id FROM upserted) AS id,
+              COALESCE((SELECT is_active FROM prior), FALSE) AS already_subscribed`,
+      [normalized, profile.name || null, profile.googleSub || null],
+    );
+
+    if (!row || !row.id) {
+      return { ok: false, error: "Could not record the subscription." };
     }
 
-    await brevoRequest({
-      method: "post",
-      url: BREVO_CONTACTS_URL,
-      data: { email: normalized, listIds: [getListId()], updateEnabled: true },
-      headers: headers(),
-      timeout: 15000,
-    });
-
-    return { ok: true, alreadySubscribed: false };
+    return { ok: true, alreadySubscribed: row.already_subscribed };
   } catch (err) {
-    const message =
-      err.response?.data?.message || err.message || String(err);
-    console.error("[Subscribers] Brevo add-contact failed:", message);
-    return { ok: false, error: message };
+    console.error("[Subscribers] Signup failed:", err.message || err);
+    return { ok: false, error: "Could not record the subscription." };
   }
 }
 
-/** Unlink a contact from the digest list without deleting the contact. */
+/** Mark a subscriber inactive without losing their signup history. */
 async function unsubscribe(email) {
   const normalized = normalizeEmail(email);
   if (!normalized) {
     return { ok: false, error: "Missing email." };
   }
 
-  if (!getApiKey()) {
-    return { ok: false, error: "BREVO_API_KEY is not set." };
+  if (!(await isDatabaseReady())) {
+    return {
+      ok: false,
+      retryable: true,
+      error: "Unsubscribe is temporarily unavailable. Try again shortly.",
+    };
   }
 
   try {
-    await brevoRequest({
-      method: "put",
-      url: `${BREVO_CONTACTS_URL}/${encodeURIComponent(normalized)}`,
-      data: { unlinkListIds: [getListId()] },
-      headers: headers(),
-      timeout: 15000,
-    });
+    // Unconditionally ok: an address that was never subscribed is already in
+    // the state the caller asked for, and saying so would leak whether it is
+    // on the list.
+    await query(
+      `UPDATE subscribers
+          SET is_active = FALSE, unsubscribed_at = now()
+        WHERE email = $1 AND is_active`,
+      [normalized],
+    );
 
     return { ok: true };
   } catch (err) {
-    const message =
-      err.response?.data?.message || err.message || String(err);
-    console.error("[Subscribers] Brevo unlink-contact failed:", message);
-    return { ok: false, error: message };
+    console.error("[Subscribers] Unsubscribe failed:", err.message || err);
+    return { ok: false, error: "Could not complete the unsubscribe." };
   }
 }
 
-/** All contact emails currently on the digest list, paginated. */
+/** Every address currently signed up for the digest. */
 async function getActiveSubscriberEmails() {
-  if (!getApiKey()) return [];
-
-  const emails = [];
-  const limit = 500;
-  let offset = 0;
+  if (!(await isDatabaseReady())) return [];
 
   try {
-    for (;;) {
-      const { data } = await brevoRequest({
-        method: "get",
-        url: `${BREVO_CONTACTS_URL}/lists/${getListId()}/contacts`,
-        headers: headers(),
-        params: { limit, offset },
-        timeout: 15000,
-      });
-
-      const contacts = Array.isArray(data?.contacts) ? data.contacts : [];
-      for (const contact of contacts) {
-        if (contact?.email) emails.push(contact.email);
-      }
-
-      if (contacts.length < limit) break;
-      offset += limit;
-    }
+    const data = await rows(
+      `SELECT email FROM subscribers WHERE is_active ORDER BY subscribed_at`,
+    );
+    return data.map((row) => row.email);
   } catch (err) {
-    const message =
-      err.response?.data?.message || err.message || String(err);
-    console.error("[Subscribers] Brevo list fetch failed:", message);
+    console.error("[Subscribers] List fetch failed:", err.message || err);
+    return [];
   }
-
-  return emails;
 }
 
 module.exports = {

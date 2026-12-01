@@ -1,6 +1,6 @@
 const cron = require("node-cron");
 const runWorker = require("./worker");
-const { isSupabaseConfigured } = require("../config/supabaseClient");
+const { isDatabaseConfigured } = require("../config/db");
 const {
   refreshOpportunitiesCache,
 } = require("../controllers/listingsController");
@@ -53,8 +53,8 @@ if (DIGEST_ENABLED) {
   console.log("[Scheduler] Daily digest disabled (DIGEST_ENABLED=false).");
 }
 
-if (!isSupabaseConfigured) {
-  console.log("[Scheduler] Disabled because Supabase is not configured.");
+if (!isDatabaseConfigured) {
+  console.log("[Scheduler] Worker disabled because no database is configured.");
 } else {
   cron.schedule(WORKER_CRON, async () => {
     console.log("Triggering back worker");

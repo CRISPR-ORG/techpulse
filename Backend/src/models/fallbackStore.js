@@ -12,11 +12,11 @@ const PERSIST_DEBOUNCE_MS = 1500;
 const MAX_FEED_ARTICLES = 500;
 
 /**
- * Active data store used whenever Supabase is unavailable.
+ * Active data store used whenever Postgres is unavailable.
  *
  * State is mirrored to disk so admin-published Campus Pulse posts survive a
  * restart. Without this, anything an admin publishes is lost when the process
- * exits, which makes the admin portal effectively useless until Supabase is
+ * exits, which makes the admin portal effectively useless until Postgres is
  * configured and its schema is set up.
  */
 class FallbackStore {
@@ -346,7 +346,7 @@ class FallbackStore {
 
   /**
    * Publish an admin-authored article and return the full row,
-   * matching what the Supabase insert returns.
+   * matching what the database insert returns.
    */
   insertAdminArticle(article, storyId, adminId) {
     const id = this.createArticle(article, storyId, {
@@ -370,6 +370,11 @@ class FallbackStore {
       .filter((article) => article.published_by_admin_id === adminId)
       .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))
       .slice(offset, offset + limit);
+  }
+
+  getArticleById(articleId) {
+    if (!articleId) return null;
+    return this.articles.get(articleId) || null;
   }
 
   getArticlesByStoryId(storyId, limit = 50, offset = 0) {
