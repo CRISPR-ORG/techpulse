@@ -22,9 +22,18 @@ These are read from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `Backend/.env`, with
 the same values compiled in as defaults so the portal works on a fresh clone.
 Change both to rotate the login.
 
-Login works with or without Supabase: the backend checks the database first and
-falls back to the env credentials. Migration `006_campus_admin_user.sql` seeds
-the same account in Postgres for when the database is available.
+Login works with or without a database: the backend checks `admin_users` first
+and falls back to the env credentials. On the first login attempt the
+env-configured admin is also given an `admin_users` row (with an unusable
+random password hash) so that the posts it publishes can be attributed —
+that account always authenticates against the env vars, never the database.
+
+To add a real database-backed admin, whose password is bcrypt-hashed by
+Postgres:
+
+```bash
+psql "$DATABASE_URL" -c "SELECT upsert_admin_user('username', 'email@example.com', 'password', 'Full Name');"
+```
 
 ## Admin API Endpoints
 
@@ -118,16 +127,18 @@ Authorization: Bearer <jwt-token>
 
 ## Database schema
 
-The SQL migration files that set up `admin_users`, `articles.published_by_admin_id`,
-and the `verify_admin_login` function have been removed from this repository -
-they seeded demo/test credentials in plaintext, which shouldn't live in git
-history that other people can read. The schema is already applied to the
-production Supabase project; ask a maintainer if you need the migrations for
-setting up a new environment.
+The whole schema lives in [`Backend/src/db/schema.sql`](Backend/src/db/schema.sql):
+`stories`, `articles`, `sources`, `story_clicks` and `admin_users`, plus their
+indexes and two helper functions (`refresh_story_sources_count`,
+`upsert_admin_user`). The backend applies it on boot, and it is written to be
+idempotent so re-running it changes nothing.
 
-Applying the schema is optional for the portal to function - while it's
-unapplied (or Supabase isn't configured), posts are stored in
-`Backend/.cache/local-store.json` instead.
+(The older numbered migration files were removed from the repository because
+they seeded demo credentials in plaintext. They are not needed: this one file
+is the whole schema.)
+
+A database is optional for the portal to function - with none configured,
+posts are stored in `Backend/.cache/local-store.json` instead.
 
 ## Backend Files Added/Updated
 
@@ -158,7 +169,7 @@ unapplied (or Supabase isn't configured), posts are stored in
 
 # Daily Tech News Digest (7 AM email)
 
-An automated email of the day's tech news, sent through Brevo, to everyone
+An automated email of the day's tech news, sent through Gmail, to everyone
 who subscribed from the homepage plus the optional operator address.
 
 ## Schedule
@@ -171,84 +182,126 @@ who subscribed from the homepage plus the optional operator address.
 
 ## Subscribing (homepage)
 
-A "GET THE DAILY DIGEST" form on the homepage posts to `POST /api/subscribe`
-with `{ "email": "you@iiitn.ac.in" }`. Only `@iiitn.ac.in` addresses are
-accepted (enforced in `subscribersService.js`, mirrored in the homepage form)
-— anything else is rejected with a 400. Accepted addresses are added as a
-contact to
-a Brevo list (`BREVO_DIGEST_LIST_ID`, default `3` — the "TechPulse" list in
-the Brevo dashboard) via `Backend/src/models/subscribersService.js`. Brevo is
-the source of truth for subscribers, not a local table. Re-subscribing
-relinks an existing contact to the list. `POST /api/subscribe/unsubscribe`
-(or `GET /api/subscribe/unsubscribe?email=...`) unlinks the contact from the
-list without deleting it from Brevo.
+The homepage digest card shows a **Sign in with Google** button instead of an
+email field. Google Identity Services returns a signed ID token which the
+frontend posts to `POST /api/subscribe` as `{ "credential": "<ID token>" }`.
 
-Recipients for the 07:00 send are every contact currently on that list plus
+`Backend/src/services/googleAuth.js` verifies that token locally — RS256
+signature against Google's cached JWKS, plus issuer, audience
+(`GOOGLE_CLIENT_ID`) and expiry — and only then is the `email` claim trusted.
+A request with a missing, forged or expired token is rejected with a 401, and
+an unverified Google email with a 401 as well. There is no typed-email path,
+so nobody can sign up an address they don't own.
+
+Signups are open to **any** Google account; the old `@iiitn.ac.in`
+restriction is gone. Verified addresses go into the `subscribers` table
+(`Backend/src/models/subscribersService.js`) along with the Google display
+name and account id.
+
+`POST /api/subscribe/unsubscribe` (or `GET /api/subscribe/unsubscribe?email=...`)
+sets `is_active = false` rather than deleting the row, so signup history
+survives and a later re-subscribe is recognised as a return rather than a
+first signup. Unsubscribing an address that was never subscribed succeeds
+quietly — answering differently would reveal who is on the list.
+
+### Setup
+
+Create an OAuth 2.0 **Web application** client at
+[console.cloud.google.com](https://console.cloud.google.com) → APIs &
+Services → Credentials. Add every origin the site is served from
+(`http://localhost:5173` for dev, plus production) under *Authorized
+JavaScript origins*. No client secret and no redirect URI are needed — this
+flow only uses an ID token. Set the resulting client ID as both
+`GOOGLE_CLIENT_ID` (backend) and `VITE_GOOGLE_CLIENT_ID` (frontend); if the
+frontend one is missing the card shows a configuration warning instead of the
+button.
+
+Recipients for the 07:00 send are every active subscriber plus
 `DIGEST_TO_EMAIL` (if set), deduplicated. Recipient addresses ride in `Bcc`
 (with one address as the visible `To`) so they are never exposed to each
 other. See `Backend/src/jobs/dailyDigest.js:getRecipients`.
 
-## Required setup
+## Required setup — Gmail App Password
 
-Add your Brevo API key to `Backend/.env`:
+The digest sends over Gmail's SMTP server as `GMAIL_USER`, authenticated with
+an **App Password**: a 16-character credential scoped to one application,
+separate from the account password.
 
-```
-BREVO_API_KEY=xkeysib-your_key_here
-```
+1. Turn on **2-Step Verification** for the account
+   (<https://myaccount.google.com/security>) — App Passwords are unavailable
+   without it. On a Workspace account (`@iiitn.ac.in`), an administrator must
+   also leave App Passwords enabled for the domain.
+2. Open <https://myaccount.google.com/apppasswords>, name it (e.g.
+   "TechPulse digest") and copy the generated password.
+3. Put both values in `Backend/.env`:
 
-Get it from <https://app.brevo.com> → **SMTP & API** → **API Keys**. Without
-it the job still builds the email, logs the story count, and skips the send
-with a clear message — it does not crash.
+   ```
+   GMAIL_USER=bt25csh002@iiitn.ac.in
+   GMAIL_APP_PASSWORD=abcd efgh ijkl mnop
+   ```
+
+   Spaces are stripped automatically, so Google's four-group display can be
+   pasted as-is. **Restart the backend** — `.env` is read at startup.
+4. Verify without waiting for 07:00:
+
+   ```bash
+   npm run email:test -- you@example.com            # short test message
+   npm run email:test -- you@example.com --digest   # today's real digest
+   ```
+
+   The script checks the credentials against Gmail before sending, so a bad
+   App Password fails immediately with a clear message instead of a silent
+   non-delivery.
+
+Without these set, the job still builds the email, logs the story count, and
+skips the send with a clear message — it does not crash.
+
+### Why an App Password and not OAuth
+
+An OAuth refresh token issued while the consent screen is still in *Testing*
+expires after seven days, which would stop the digest without any visible
+error. An App Password does not expire, needs no consent screen, and works
+identically from cron, Docker and a serverless function.
+
+### Sending limits
+
+Gmail caps daily recipients: roughly **500/day** on a personal account and
+**2,000/day** on Workspace. Every Bcc counts individually, so one digest to
+400 subscribers uses 400 of the quota. Past that, Gmail returns a temporary
+failure and the send is logged as failed — a mailing-list service is the
+right tool beyond a few hundred subscribers.
 
 ## Configuration
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `BREVO_API_KEY` | _(empty)_ | Brevo API key. Required to send and to manage subscribers. |
-| `BREVO_DIGEST_LIST_ID` | `3` | Brevo contact list holding digest subscribers. |
+| `GMAIL_USER` | _(empty)_ | Gmail account the digest is sent from. Required to send. |
+| `GMAIL_APP_PASSWORD` | _(empty)_ | 16-character App Password for that account. Required to send. |
+| `GOOGLE_CLIENT_ID` | _(empty)_ | OAuth client ID that subscribe-button ID tokens must be issued for. Comma-separate to accept several. Required for signups. |
+| `VITE_GOOGLE_CLIENT_ID` | _(empty)_ | Same client ID, in the **frontend** env — compiled into the bundle at build time. |
 | `DIGEST_TO_EMAIL` | `bt25csh002@iiitn.ac.in` | Optional operator address, always included alongside subscribers. Comma-separate for several. |
-| `DIGEST_FROM_EMAIL` | `TechPulse <no-reply@techpulse.dev>` | Sender. Must be a sender verified in Brevo. |
+| `DIGEST_FROM_EMAIL` | `TechPulse <GMAIL_USER>` | Display name and address. Gmail rewrites the address unless it is a verified alias of `GMAIL_USER`. |
 | `DIGEST_CRON` | `0 7 * * *` | Cron expression (local `node-cron` only). |
 | `DIGEST_TIMEZONE` | `Asia/Kolkata` | Timezone the local cron is evaluated in. |
 | `DIGEST_ENABLED` | `true` | Set `false` to turn the job off. |
 | `DIGEST_SITE_URL` | _(empty)_ | Optional "open the full feed" link. |
 
-## Sender verification — required to send at all
+## Sender address
 
-Brevo rejects a send from a `DIGEST_FROM_EMAIL` address that isn't verified on
-the account. The backend warns about this at startup if `DIGEST_FROM_EMAIL`
-is unset, so the problem is visible immediately rather than as a missing
-email at 07:00.
+Gmail only lets an account send as itself, or as an alias it has verified
+(Gmail → Settings → **Accounts and Import** → *Send mail as*). If
+`DIGEST_FROM_EMAIL` names any other address, Gmail silently rewrites the
+`From` to `GMAIL_USER`. The backend warns about that mismatch at startup
+rather than letting it surprise you in a delivered email.
 
-### Verifying a sender (one-time)
+Confirm a real send at any time with:
 
-1. Open <https://app.brevo.com> → **Senders, Domains & Dedicated IPs** →
-   **Senders** tab → **Add a sender**.
-2. Enter the from-address you want to use (e.g. `digest@yourdomain.com`) and
-   confirm via the verification email Brevo sends to it — a quick way to
-   start is verifying an address you already control (e.g. your own inbox);
-   verifying a domain instead (**Domains** tab, add DKIM/SPF DNS records)
-   lets you send from any address on it.
-3. Once verified, edit `Backend/.env`:
+```
+POST /api/admin/digest/send
+Authorization: Bearer <admin-jwt>
+```
 
-   ```
-   DIGEST_FROM_EMAIL=TechPulse <digest@yourdomain.com>
-   ```
-
-4. **Restart the backend.** `.env` is read once at startup, so a change has
-   no effect until the process restarts.
-5. Confirm with a real send:
-
-   ```
-   POST /api/admin/digest/send
-   Authorization: Bearer <admin-jwt>
-   ```
-
-   A `200` with an `emailId` means it delivered.
-
-### Free tier
-
-300 emails/day — far beyond one digest to a campus mailing list.
+A `200` with an `emailId` means Gmail accepted it.
 
 ## Contents
 

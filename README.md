@@ -9,18 +9,18 @@ Campus tech news, opportunities, and community hub — a live feed of tech news 
 - **Opportunities** (`/opportunities`) — tech jobs and internships pulled from several keyless job boards, refreshed daily.
 - **Open Source** (`/opensource`, feature-flagged) — live GitHub data: good-first-issues and trending repos.
 - **Fests & Clubs** (`/fests`, `/clubs`) — campus event and club listings.
-- **Daily Email Digest** — an automated 7:00 AM email of the day's top 25 tech stories, sent via [Brevo](https://www.brevo.com). Visitors subscribe from the homepage with an `@iiitn.ac.in` address; subscribers are managed as contacts on a Brevo list (Brevo is the source of truth, not a local table).
+- **Daily Email Digest** — an automated 7:00 AM email of the day's top 25 tech stories, sent through Gmail (SMTP, App Password). Visitors subscribe from the homepage by signing in with Google — open to any Google account, and the address is taken from the verified ID token rather than typed in; subscribers live in the `subscribers` table.
 - **Admin Portal** (`/campus-admin`) — JWT-authenticated portal for publishing Campus Pulse posts and triggering the digest on demand.
 
-See [`admin panel.md`](./admin%20panel.md) for detailed documentation of the admin portal and the daily digest job (schedule, Brevo setup, subscriber flow, troubleshooting).
+See [`admin panel.md`](./admin%20panel.md) for detailed documentation of the admin portal and the daily digest job (schedule, Gmail setup, subscriber flow, troubleshooting).
 
 ## Tech stack
 
 - **Frontend**: React 19 + Vite, React Router
 - **Backend**: Express 5, running as a single Vercel serverless function (`api/index.js`)
-- **Database**: Supabase (Postgres), with an in-memory/on-disk fallback store when Supabase isn't configured
+- **Database**: PostgreSQL, over [node-postgres](https://node-postgres.com) — any local, Docker or managed Postgres. Falls back to an in-memory/on-disk store when no database is configured
 - **Cache**: Redis (optional — used for API response caching)
-- **Email**: Brevo transactional email API + contact lists
+- **Email**: Gmail SMTP via [nodemailer](https://nodemailer.com), authenticated with an App Password
 - **Scheduled jobs**: Vercel Cron (production) / `node-cron` (local dev)
 
 ## Project structure
@@ -30,7 +30,8 @@ See [`admin panel.md`](./admin%20panel.md) for detailed documentation of the adm
 │   ├── src/
 │   │   ├── routes/          # Route definitions, mounted under /api
 │   │   ├── controllers/     # Request handlers
-│   │   ├── models/          # Data access (Supabase + fallback store)
+│   │   ├── models/          # Data access (SQL + fallback store)
+│   │   ├── db/schema.sql    # Tables, indexes and helper functions
 │   │   ├── services/        # Fetchers, email, cache, source config
 │   │   └── jobs/            # Worker (news ingest) and daily digest
 ├── frontend/                # React + Vite app
@@ -57,16 +58,39 @@ Copy the environment template and fill in your own values:
 cp Backend/.env.example Backend/.env
 ```
 
-At minimum you'll need a Supabase project (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`) and a Brevo API key (`BREVO_API_KEY`) to enable the digest email — see `Backend/.env.example` for the full list and what's optional. Without Supabase configured, the backend runs on a local on-disk store so the site still works for development.
+At minimum you'll need a Postgres database (`DATABASE_URL`), plus `GMAIL_USER` and a Gmail App Password (`GMAIL_APP_PASSWORD`) to enable the digest email. For the homepage subscribe button you also need a Google OAuth client ID set as **both** `GOOGLE_CLIENT_ID` (backend) and `VITE_GOOGLE_CLIENT_ID` (frontend) — create an OAuth 2.0 Web application client at [console.cloud.google.com](https://console.cloud.google.com) → APIs & Services → Credentials, and add `http://localhost:5173` plus your production origin to its Authorized JavaScript origins — see `Backend/.env.example` for the full list and what's optional. Without a database configured, the backend runs on a local on-disk store so the site still works for development.
 
-Then, in separate terminals:
+### Database
+
+Create the database and its role once:
+
+```bash
+sudo -u postgres psql -c "CREATE ROLE techpulse LOGIN PASSWORD 'techpulse';"
+sudo -u postgres psql -c "CREATE DATABASE techpulse OWNER techpulse;"
+```
+
+Then point `DATABASE_URL` at it:
+
+```
+DATABASE_URL=postgres://techpulse:techpulse@localhost:5432/techpulse
+```
+
+The backend applies [`Backend/src/db/schema.sql`](Backend/src/db/schema.sql) itself on boot, so there is nothing else to run — the tables, indexes and helper functions are created if they're missing. The file is idempotent, so it is also safe to apply by hand (`psql "$DATABASE_URL" -f Backend/src/db/schema.sql`); set `DB_AUTO_MIGRATE=false` if you'd rather manage the schema that way.
+
+Prefer not to install Postgres locally? `docker compose up` starts one alongside the app — see [`DOCKER.md`](./DOCKER.md).
+
+Then start both the API and the frontend with one command:
+
+```bash
+npm run dev       # Express API on :3000 + Vite dev server on :5173
+```
+
+The frontend proxies `/api` requests to the local backend during development. If you'd rather run them in separate terminals (or only one of them):
 
 ```bash
 npm run dev:api   # Express API on :3000
 npm run dev:web   # Vite dev server on :5173
 ```
-
-The frontend proxies `/api` requests to the local backend during development.
 
 ## Deployment
 
@@ -77,7 +101,7 @@ This repo deploys as a **single Vercel project**: the React app builds to static
 | `/api/cron/ingest` | `0 1 * * *` | Refresh the news feed from all sources |
 | `/api/cron/digest` | `30 1 * * *` | Send the daily 7:00 AM IST email digest |
 
-Environment variables must be set separately in the Vercel dashboard (Project → Settings → Environment Variables) — `Backend/.env` is never deployed. Note: on Vercel's Hobby plan, Cron Jobs fire within a **1-hour flexible window** of the scheduled time, not the exact minute.
+Environment variables must be set separately in the Vercel dashboard (Project → Settings → Environment Variables) — `Backend/.env` is never deployed. `DATABASE_URL` there must point at a Postgres reachable over the network (a managed one such as Neon or RDS, or your own server): a serverless function cannot reach a database on `localhost`, and most managed providers require `PGSSLMODE=require`. Set `VITE_GOOGLE_CLIENT_ID` too — it is read at build time, so the subscribe button stays unconfigured without it. Note: on Vercel's Hobby plan, Cron Jobs fire within a **1-hour flexible window** of the scheduled time, not the exact minute.
 
 ### Running as a standalone container
 
