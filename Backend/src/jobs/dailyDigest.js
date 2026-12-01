@@ -204,7 +204,8 @@ function collapseDuplicates(items) {
 async function collectDigestStories(now = new Date()) {
   const timeZone = getTimezone();
 
-  // Supabase returns at most 1000 rows per request, so the scan is paged.
+  // The feed is paged rather than fetched in one shot: the scan limit is
+  // large and a single huge query would hold the whole window in memory.
   const PAGE = 500;
   const stories = [];
 
@@ -308,7 +309,8 @@ async function runDailyDigest({ dryRun = false } = {}) {
 
     if (!isEmailConfigured()) {
       const error =
-        "BREVO_API_KEY is not set - skipping send. Add it to Backend/.env.";
+        "GMAIL_USER / GMAIL_APP_PASSWORD are not set - skipping send. " +
+        "Add them to Backend/.env.";
       console.warn(`[Digest] ${error}`);
       return { ok: false, count: items.length, error };
     }
@@ -332,7 +334,12 @@ async function runDailyDigest({ dryRun = false } = {}) {
       console.error(`[Digest] Send failed: ${result.error}`);
     }
 
-    return { ...result, count: items.length, subject: email.subject };
+    return {
+      ...result,
+      count: items.length,
+      subject: email.subject,
+      recipientCount: 1 + otherRecipients.length,
+    };
   } catch (err) {
     const message = err?.message || String(err);
     console.error("[Digest] Unexpected failure:", message);

@@ -224,6 +224,7 @@ async function sendDigestNow(req, res) {
       storyCount: result.count ?? 0,
       subject: result.subject,
       emailId: result.id || null,
+      ...(dryRun ? {} : { recipientCount: result.recipientCount ?? 0 }),
       ...(dryRun ? { html: result.html, text: result.text } : {}),
     });
   } catch (err) {
