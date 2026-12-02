@@ -165,7 +165,7 @@ export default function Home() {
               <div key={news.id} className="card news-card">
                 <div className="news-card-header">
                   <span
-                    className={`tag tag--${news.tag === "BREAKING" ? "red" : news.tag === "CRITICAL" ? "red" : "green"}`}
+                    className={`tag tag--${news.tag === "BREAKING" || news.tag === "CRITICAL" ? "red" : news.tag === "TRENDING" ? "yellow" : "dim"}`}
                   >
                     {news.tag}
                   </span>

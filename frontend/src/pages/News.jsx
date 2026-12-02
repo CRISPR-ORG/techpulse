@@ -191,18 +191,18 @@ export default function News() {
           <h1 className="section-title">
             {view === "tech" ? (
               <>
-                what's <span className="highlight">breaking</span> in tech
+                What's <span className="highlight">happening</span> in tech
               </>
             ) : (
               <>
-                campus <span className="highlight">pulse</span> - newsletter
+                Campus <span className="highlight">Pulse</span>, in brief
               </>
             )}
           </h1>
           <p className="page-desc">
             {view === "tech"
-              ? "Real-time feed from across the tech world. No algorithms, no bias - just signal."
-              : "College updates, recent events, notices, and wins - curated monthly, delivered clean."}
+              ? "A daily read of the stories shaping technology."
+              : "Campus news and events, selected for what matters."}
           </p>
         </div>
 
@@ -284,7 +284,7 @@ export default function News() {
                       <div className="news-full-header">
                         <div className="news-full-tags">
                           <span
-                            className={`tag tag--${news.tag === "BREAKING" || news.tag === "CRITICAL" ? "red" : news.tag === "TRENDING" ? "yellow" : "green"}`}
+                            className={`tag tag--${news.tag === "BREAKING" || news.tag === "CRITICAL" ? "red" : news.tag === "TRENDING" ? "yellow" : "dim"}`}
                           >
                             {news.tag}
                           </span>

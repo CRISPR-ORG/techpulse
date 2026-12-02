@@ -1,37 +1,37 @@
 /* Simple, high-contrast newsletter theme. */
 :root {
-  --bg-primary: #202522;
-  --bg-secondary: #292f2b;
-  --bg-card: #2a302c;
-  --bg-card-hover: #323934;
-  --bg-terminal: #242a26;
-  --bg-terminal-header: #303732;
-  --bg-overlay: rgba(16, 24, 18, 0.72);
-  --bg-loading: #202522;
+  --bg-primary: #1c201e;
+  --bg-secondary: #242926;
+  --bg-card: #252a27;
+  --bg-card-hover: #2b312d;
+  --bg-terminal: #222724;
+  --bg-terminal-header: #2b312d;
+  --bg-overlay: rgba(12, 16, 13, 0.76);
+  --bg-loading: #1c201e;
 
-  --green: #68d38b;
-  --green-dim: #4fbd74;
-  --green-glow: rgba(104, 211, 139, 0.12);
-  --green-glow-strong: rgba(104, 211, 139, 0.2);
-  --green-soft: #293d30;
+  --green: #91aa98;
+  --green-dim: #82988a;
+  --green-glow: rgba(145, 170, 152, 0.09);
+  --green-glow-strong: rgba(145, 170, 152, 0.14);
+  --green-soft: #303a33;
   --red: #ff887b;
   --red-dim: #ee7468;
   --red-glow: rgba(255, 136, 123, 0.12);
   --yellow: #edc66d;
   --yellow-dim: #d9ae4e;
-  --blue: #68d38b;
-  --blue-dim: #4fbd74;
+  --blue: #9cb4c4;
+  --blue-dim: #829eaf;
   --purple: #c1aaff;
   --orange: #ffad72;
-  --cyan: #68d38b;
+  --cyan: #8baeb0;
 
-  --text-primary: #e7ece8;
-  --text-secondary: #c0c9c2;
-  --text-dim: #9ca79f;
-  --text-green: #83dfa0;
-  --text-heading: #f3f6f3;
-  --font-body: Arial, Helvetica, sans-serif;
-  --font-mono: Arial, Helvetica, sans-serif;
+  --text-primary: #e7e9e7;
+  --text-secondary: #c4c9c5;
+  --text-dim: #a5aca7;
+  --text-green: #a4b9aa;
+  --text-heading: #f1f2f0;
+  --font-body: "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Helvetica Neue", Arial, sans-serif;
   --font-display: Georgia, "Times New Roman", serif;
 
   --space-xs: 4px;
@@ -44,10 +44,10 @@
   --space-4xl: 80px;
   --space-5xl: 96px;
 
-  --border-primary: #414943;
-  --border-hover: #5b675e;
-  --border-green: rgba(104, 211, 139, 0.35);
-  --border-green-solid: #68d38b;
+  --border-primary: #3b423e;
+  --border-hover: #59615b;
+  --border-green: rgba(145, 170, 152, 0.28);
+  --border-green-solid: #91aa98;
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
