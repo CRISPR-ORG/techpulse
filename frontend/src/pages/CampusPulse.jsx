@@ -172,55 +172,40 @@ export function CampusPulseContent({ defaultTab = 'newsletter' } = {}) {
             <div className="card cp-empty-state">No Campus Pulse entries published yet.</div>
           ) : (
             pulseItems.map((item) => (
-              <div key={item.id} className="cp-item">
-                <div className="cp-time">{item.time}</div>
+              <article key={item.id} className="cp-item">
+                {item.image ? (
+                  <Link to={`/campus-pulse/${item.storyId}`} className="cp-image-link" aria-label={`Read ${item.title}`}>
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="cp-image"
+                      loading="lazy"
+                      onError={(event) => { event.currentTarget.parentElement.hidden = true; }}
+                    />
+                  </Link>
+                ) : null}
                 <div className="cp-content">
-                  <div className="cp-header">
-                    <span
-                      className={`tag tag--${
-                        item.priority === 'high'
-                          ? 'red'
-                          : item.priority === 'medium'
-                            ? 'yellow'
-                            : 'dim'
-                      }`}
-                    >
-                      {item.type}
-                    </span>
-                    <span className="tag tag--blue">PUBLISHED</span>
+                  <div className="cp-item-meta">
+                    <span className="cp-category">CAMPUS PULSE</span>
+                    <span className="cp-time">{item.time}</span>
                   </div>
-                  <h3 className="cp-title">
+                  <h2 className="cp-title">
                     <Link to={`/campus-pulse/${item.storyId}`}>{item.title}</Link>
-                  </h3>
+                  </h2>
                   <p className="cp-detail">{item.detail}</p>
-
-                  {item.image ? (
-                    (
-                      <Link to={`/campus-pulse/${item.storyId}`} className="cp-image-link">
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          className="cp-image"
-                          loading="lazy"
-                          onError={(event) => { event.currentTarget.hidden = true; }}
-                        />
-                      </Link>
-                    )
-                  ) : null}
-
                   <div className="cp-footer">
                     <span className="cp-source">{item.source}</span>
                     <Link to={`/campus-pulse/${item.storyId}`} className="cp-open-link">
-                      READ STORY
+                      READ STORY <span aria-hidden="true">→</span>
                     </Link>
                     {item.url !== '#' ? (
-                      <a href={item.url} target="_blank" rel="noreferrer" className="cp-open-link">
-                        OPEN SOURCE
+                      <a href={item.url} target="_blank" rel="noreferrer" className="cp-source-link">
+                        SOURCE <span aria-hidden="true">↗</span>
                       </a>
                     ) : null}
                   </div>
                 </div>
-              </div>
+              </article>
             ))
           )}
         </div>
