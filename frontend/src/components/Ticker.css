@@ -6,7 +6,7 @@
   width: 100%;
   height: var(--ticker-height);
   background: var(--bg-secondary);
-  border-top: 1px solid var(--border-primary);
+  border-top: 0;
   border-bottom: 1px solid var(--border-primary);
   overflow: hidden;
   position: relative;
@@ -45,10 +45,10 @@
 
 .ticker-item {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
   color: var(--text-secondary);
-  letter-spacing: 2px;
+  letter-spacing: 0.3px;
   text-transform: uppercase;
   padding: 0 var(--space-xl);
   display: inline-flex;

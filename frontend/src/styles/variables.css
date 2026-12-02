@@ -1,86 +1,70 @@
-/* ═══════════════════════════════════════════════════════════
-   TECHPULSE — DESIGN TOKENS
-   ═══════════════════════════════════════════════════════════ */
-
+/* Simple, high-contrast newsletter theme. */
 :root {
-  /* ── Background ── */
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #111111;
-  --bg-card: #1a1a1a;
-  --bg-card-hover: #222222;
-  --bg-terminal: #0d1117;
-  --bg-terminal-header: #161b22;
-  --bg-overlay: rgba(0, 0, 0, 0.85);
-  --bg-loading: #000000;
+  --bg-primary: #202522;
+  --bg-secondary: #292f2b;
+  --bg-card: #2a302c;
+  --bg-card-hover: #323934;
+  --bg-terminal: #242a26;
+  --bg-terminal-header: #303732;
+  --bg-overlay: rgba(16, 24, 18, 0.72);
+  --bg-loading: #202522;
 
-  /* ── Accent Colors ── */
-  --green: #00ff41;
-  --green-dim: #00cc33;
-  --green-glow: rgba(0, 255, 65, 0.15);
-  --green-glow-strong: rgba(0, 255, 65, 0.3);
-  --red: #ff3333;
-  --red-dim: #cc2222;
-  --red-glow: rgba(255, 51, 51, 0.15);
-  --yellow: #ffcc00;
-  --yellow-dim: #cc9900;
-  --blue: #4da6ff;
-  --blue-dim: #3388dd;
-  --purple: #b388ff;
-  --orange: #ff9500;
-  --cyan: #00e5ff;
+  --green: #68d38b;
+  --green-dim: #4fbd74;
+  --green-glow: rgba(104, 211, 139, 0.12);
+  --green-glow-strong: rgba(104, 211, 139, 0.2);
+  --green-soft: #293d30;
+  --red: #ff887b;
+  --red-dim: #ee7468;
+  --red-glow: rgba(255, 136, 123, 0.12);
+  --yellow: #edc66d;
+  --yellow-dim: #d9ae4e;
+  --blue: #68d38b;
+  --blue-dim: #4fbd74;
+  --purple: #c1aaff;
+  --orange: #ffad72;
+  --cyan: #68d38b;
 
-  /* ── Text ── */
-  --text-primary: #e0e0e0;
-  --text-secondary: #888888;
-  --text-dim: #555555;
-  --text-green: #00ff41;
-  --text-heading: #ffffff;
+  --text-primary: #e7ece8;
+  --text-secondary: #c0c9c2;
+  --text-dim: #9ca79f;
+  --text-green: #83dfa0;
+  --text-heading: #f3f6f3;
+  --font-body: Arial, Helvetica, sans-serif;
+  --font-mono: Arial, Helvetica, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
 
-  /* ── Borders ── */
-  --border-primary: #2a2a2a;
-  --border-hover: #3a3a3a;
-  --border-green: rgba(0, 255, 65, 0.3);
-  --border-green-solid: #00ff41;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+  --space-4xl: 80px;
+  --space-5xl: 96px;
 
-  /* ── Typography ── */
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
-  --font-display: 'Space Grotesk', 'Inter', sans-serif;
+  --border-primary: #414943;
+  --border-hover: #5b675e;
+  --border-green: rgba(104, 211, 139, 0.35);
+  --border-green-solid: #68d38b;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-button: 6px;
+  --shadow-card: none;
+  --shadow-glow-green: none;
+  --shadow-glow-green-strong: none;
 
-  /* ── Spacing ── */
-  --space-xs: 0.25rem;
-  --space-sm: 0.5rem;
-  --space-md: 1rem;
-  --space-lg: 1.5rem;
-  --space-xl: 2rem;
-  --space-2xl: 3rem;
-  --space-3xl: 4rem;
-  --space-4xl: 6rem;
-  --space-5xl: 8rem;
-
-  /* ── Layout ── */
-  --max-width: 1200px;
-  --nav-height: 60px;
-  --ticker-height: 40px;
-
-  /* ── Timing ── */
+  --max-width: 1120px;
+  --nav-height: 64px;
+  --ticker-height: 0px;
   --transition-fast: 0.15s ease;
-  --transition-base: 0.3s ease;
-  --transition-slow: 0.5s ease;
-
-  /* ── Z-index ── */
+  --transition-base: 0.2s ease;
+  --transition-slow: 0.35s ease;
   --z-cursor: 9999;
   --z-loading: 9998;
   --z-nav: 100;
   --z-ticker: 99;
   --z-modal: 200;
-
-  /* ── Border radius ── */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-
-  /* ── Shadows ── */
-  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.4);
-  --shadow-glow-green: 0 0 20px rgba(0, 255, 65, 0.1), 0 0 40px rgba(0, 255, 65, 0.05);
-  --shadow-glow-green-strong: 0 0 30px rgba(0, 255, 65, 0.2), 0 0 60px rgba(0, 255, 65, 0.1);
 }

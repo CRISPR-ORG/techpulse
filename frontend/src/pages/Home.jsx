@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import GoogleSignInButton from "../components/GoogleSignInButton";
-import TerminalWindow from "../components/TerminalWindow";
-import { terminalLines } from "../data/mockData";
 import {
   buildStoryCards,
   newsApi,
@@ -115,61 +113,22 @@ export default function Home() {
       {/* ── HERO ── */}
       <section className="hero" id="hero">
         <div className="container">
-          <div className="hero-grid">
-            <div className="hero-content">
-              <p className="hero-subtitle">
-                ● CAMPUS // INTERNAL NETWORK // RESTRICTED ACCESS PORTAL
-              </p>
-              <h1 className="hero-title">
-                <span className="text-outline">THE</span>{" "}
-                <span className="text-outline-green">CAMPUS</span>
-                <br />
-                <span className="text-outline">TECH NERVE</span>
-                <br />
-                <span className="hero-title-solid">CENTER.</span>
-              </h1>
-              <p className="hero-desc">
-                A real feed. Real infrastructure. Real updates.
-                <br />
-                No babysitting. No hand-holding.
-                <br />
-                Just raw access — and the freedom to explore
-                <br />
-                everything tech on campus.
-              </p>
-              <div className="hero-actions">
-                <Link to="/news" className="btn btn--green">
-                  <span>// EXPLORE FEED</span>
-                </Link>
-                <Link
-                  to="/opportunities#opportunities-section"
-                  className="btn btn--ghost"
-                >
-                  <span>// VIEW OPPORTUNITIES</span>
-                </Link>
-              </div>
-            </div>
-
-            <div className="hero-terminal">
-              <TerminalWindow title="techpulse@node-01:~$">
-                {terminalLines.map((line, i) => (
-                  <div key={i} className="terminal-line">
-                    {line.type === "command" && (
-                      <span className="prompt">{line.prompt}</span>
-                    )}
-                    {line.type === "output" && (
-                      <span className={`output ${line.color || ""}`}>
-                        {line.text}
-                      </span>
-                    )}
-                    {line.type === "blank" && <br />}
-                  </div>
-                ))}
-                <div className="terminal-line">
-                  <span className="prompt">$ </span>
-                  <span className="terminal-cursor" />
-                </div>
-              </TerminalWindow>
+          <div className="hero-content">
+            <p className="hero-subtitle">TECHPULSE · DAILY BRIEFING</p>
+            <h1 className="hero-title">
+              Tech news,<br />
+              <span className="hero-title-accent">without the noise.</span>
+            </h1>
+            <p className="hero-desc">
+              The tech stories, campus updates, and opportunities worth your time.
+            </p>
+            <div className="hero-actions">
+              <Link to="/news" className="btn btn--green">
+                <span>Latest stories</span>
+              </Link>
+              <a href="#subscribe" className="btn btn--ghost">
+                <span>Subscribe</span>
+              </a>
             </div>
           </div>
         </div>
@@ -180,18 +139,13 @@ export default function Home() {
         <div className="container">
           <div className="subscribe-card card">
             <div className="subscribe-copy">
-              <p className="section-label">// daily digest</p>
+              <p className="section-label">THE DAILY EMAIL</p>
               <h2 className="section-title subscribe-title">
-                get the <span className="highlight">top tech stories</span>
-                <br />
-                in your inbox at 7:00 AM.
+                The important tech stories. Every morning.
               </h2>
               <p className="subscribe-desc">
-                One email, every morning. The day's most important tech news,
-                ranked and summarized. No spam, unsubscribe anytime.
-                <br />
-                Sign in with <strong>Google</strong> to subscribe — open to
-                everyone, no college email needed.
+                A concise edit of the day's top stories, delivered at 7:00 AM.
+                Sign in with Google to subscribe. Open to everyone.
               </p>
             </div>
             <DigestSubscribe />
@@ -202,9 +156,9 @@ export default function Home() {
       {/* ── LATEST NEWS PREVIEW ── */}
       <section className="section" id="news-preview">
         <div className="container">
-          <p className="section-label">01 //</p>
+          <p className="section-label">THE LATEST</p>
           <h2 className="section-title">
-            what's <span className="highlight">breaking</span> in tech
+            Worth your <span className="highlight">attention.</span>
           </h2>
           <div className="grid-3">
             {previewNews.map((news) => (
@@ -243,16 +197,16 @@ export default function Home() {
             ))}
             {previewNews.length === 0 && (
               <div className="card news-card">
-                <h3 className="news-card-title">Syncing latest stories...</h3>
+                <h3 className="news-card-title">Loading stories…</h3>
                 <p className="news-card-desc">
-                  Live feed will appear here once the API responds.
+                  The latest headlines will appear here shortly.
                 </p>
               </div>
             )}
           </div>
           <div className="section-cta">
             <Link to="/news" className="btn btn--green">
-              <span>// VIEW ALL NEWS →</span>
+              <span>All stories →</span>
             </Link>
           </div>
         </div>

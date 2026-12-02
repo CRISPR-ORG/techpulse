@@ -1,0 +1,286 @@
+{
+  "colors": {
+    "accent": "#0071f1",
+    "background": "#ffffff",
+    "text": "#000000"
+  },
+  "typography": {
+    "h1": {
+      "fontFamily": "Times New Roman",
+      "fontSize": "32px",
+      "fontWeight": 700,
+      "lineHeight": "38px",
+      "letterSpacing": "0px",
+      "fontFallbacks": [
+        "Times New Roman"
+      ]
+    },
+    "h2": {
+      "fontFamily": "BBC Reith Serif",
+      "fontSize": "26px",
+      "fontWeight": 500,
+      "lineHeight": "32px",
+      "letterSpacing": "-0.56px",
+      "fontFallbacks": [
+        "BBC Reith Serif",
+        "BBCReithSerif-fallback",
+        "serif"
+      ]
+    },
+    "h3": {
+      "fontFamily": "BBC Reith Serif",
+      "fontSize": "21px",
+      "fontWeight": 500,
+      "lineHeight": "25px",
+      "letterSpacing": "-0.28px",
+      "fontFallbacks": [
+        "BBC Reith Serif",
+        "BBCReithSerif-fallback",
+        "serif"
+      ]
+    },
+    "h4": {
+      "fontFamily": "Times New Roman",
+      "fontSize": "17px",
+      "fontWeight": 500,
+      "lineHeight": "20px",
+      "letterSpacing": "0px",
+      "fontFallbacks": [
+        "Times New Roman"
+      ]
+    },
+    "body": {
+      "fontFamily": "BBC Reith Serif",
+      "fontSize": "14px",
+      "fontWeight": 400,
+      "lineHeight": "21px",
+      "letterSpacing": "0px",
+      "fontFallbacks": [
+        "BBC Reith Serif",
+        "BBCReithSerif-fallback",
+        "serif"
+      ]
+    }
+  },
+  "spacing": {
+    "xs": "2px",
+    "sm": "6px",
+    "md": "16px",
+    "lg": "24px",
+    "xl": "48px"
+  },
+  "shadows": {
+    "sm": "none",
+    "md": "none",
+    "lg": "none",
+    "xl": "none",
+    "inner": "none"
+  },
+  "components": {
+    "button": {
+      "primary": {
+        "backgroundColor": "#0071f1",
+        "color": "#ffffff",
+        "borderColor": "#0071f1",
+        "borderRadius": "16px",
+        "borderWidth": "2px",
+        "borderStyle": "solid",
+        "padding": "6px 12px",
+        "fontSize": "16px",
+        "fontWeight": 500,
+        "minWidth": "101px",
+        "minHeight": "34px",
+        "textDecoration": "none",
+        "boxShadow": "none",
+        "fontFallbacks": [
+          "BBC Reith Sans",
+          "BBCReithSans-fallback",
+          "sans-serif"
+        ],
+        "fontFamily": "BBC Reith Sans",
+        "css": "box-sizing: border-box; display: inline-block; min-width: 101px; min-height: 34px; background-color: #0071f1; color: #ffffff; border: 2px solid #0071f1; border-radius: 16px; padding: 6px 12px; font-size: 16px; font-weight: 500; font-family: \"BBC Reith Sans\", BBCReithSans-fallback, sans-serif; text-decoration: none;"
+      },
+      "secondary": {
+        "backgroundColor": "transparent",
+        "color": "#202224",
+        "borderColor": "#d2d4d6",
+        "borderRadius": "16px",
+        "borderWidth": "1px",
+        "borderStyle": "solid",
+        "padding": "6px 12px",
+        "fontSize": "16px",
+        "fontWeight": 500,
+        "minWidth": "101px",
+        "minHeight": "34px",
+        "textDecoration": "none",
+        "boxShadow": "none",
+        "fontFallbacks": [
+          "BBC Reith Sans",
+          "BBCReithSans-fallback",
+          "sans-serif"
+        ],
+        "fontFamily": "BBC Reith Sans",
+        "css": "box-sizing: border-box; display: inline-block; min-width: 101px; min-height: 34px; background-color: transparent; color: #202224; border: 1px solid #d2d4d6; border-radius: 16px; padding: 6px 12px; font-size: 16px; font-weight: 500; font-family: \"BBC Reith Sans\", BBCReithSans-fallback, sans-serif; text-decoration: none;"
+      },
+      "link": {
+        "borderRadius": "0px",
+        "borderWidth": "0px",
+        "borderStyle": "none",
+        "padding": "0px",
+        "fontSize": "16px",
+        "fontWeight": 400,
+        "minWidth": "0px",
+        "minHeight": "0px",
+        "textDecoration": "underline",
+        "boxShadow": "none",
+        "backgroundColor": "transparent",
+        "color": "#000000",
+        "borderColor": "transparent",
+        "fontFallbacks": [
+          "Times New Roman"
+        ],
+        "fontFamily": "Times New Roman",
+        "css": "color: #000000; font-size: 16px; font-weight: 400; font-family: \"Times New Roman\"; text-decoration: underline;"
+      }
+    },
+    "card": {
+      "backgroundColor": "#ffffff",
+      "borderColor": "#e5e7eb",
+      "borderRadius": "8px",
+      "borderWidth": "1px",
+      "borderStyle": "solid",
+      "padding": "16px",
+      "boxShadow": "none",
+      "textColor": "#000000",
+      "css": "background-color: #ffffff; color: #000000; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px;"
+    }
+  },
+  "fonts": {
+    "BBC Reith Serif": {
+      "type": "custom",
+      "files": {
+        "300": "https://media.brand.dev/fonts/65d44f7c63a887e1c018c796dd479ed77139fe9c4d7180f97a22d600e57f3e28.woff2",
+        "400": "https://media.brand.dev/fonts/f01c21d3fcf79cd2864fe88016fb89ca7fd307794b846de4312ca3e5805685ef.woff2",
+        "500": "https://media.brand.dev/fonts/2976e4f218a0cf62149c05efb62ac69d4515a60b28d0b0f868e1bf5ec467aef2.woff2",
+        "700": "https://media.brand.dev/fonts/3dd5def4620c876a21a56e9eae6e8f3820eb50ce143847771b24b47a15ec2645.woff2",
+        "900": "https://media.brand.dev/fonts/1f3f6aa27680dad444e0ea5d52008e6f8899346646df4ec62430f4781b85d972.woff2"
+      },
+      "faces": [
+        {
+          "url": "https://media.brand.dev/fonts/65d44f7c63a887e1c018c796dd479ed77139fe9c4d7180f97a22d600e57f3e28.woff2",
+          "style": "normal",
+          "weight": "300"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/f01c21d3fcf79cd2864fe88016fb89ca7fd307794b846de4312ca3e5805685ef.woff2",
+          "style": "normal",
+          "weight": "400"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/2976e4f218a0cf62149c05efb62ac69d4515a60b28d0b0f868e1bf5ec467aef2.woff2",
+          "style": "normal",
+          "weight": "500"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/3dd5def4620c876a21a56e9eae6e8f3820eb50ce143847771b24b47a15ec2645.woff2",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/1f3f6aa27680dad444e0ea5d52008e6f8899346646df4ec62430f4781b85d972.woff2",
+          "style": "normal",
+          "weight": "900"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/50a74d60234d667ce836472efb68636b0186860d3f09b8f710937e68ccb89dcf.woff2",
+          "style": "italic",
+          "weight": "300"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/ef9175d62ef75206817924a0e66cd5f4d68138e1e8680fa9d9f57ee36b82bb90.woff2",
+          "style": "italic",
+          "weight": "400"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/4936e4b6c04c3f1873199e39f218b4ca03252c7a21c6a19ae33c9b53cda240ba.woff2",
+          "style": "italic",
+          "weight": "500"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/0437b180463ead9637b75b7cc3677425278404b3933f510de8530718616be7fd.woff2",
+          "style": "italic",
+          "weight": "700"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/ff41865550cf6a1dd1286a6fc8e2046345ea9ebd60a220cc1f003812096aad4b.woff2",
+          "style": "italic",
+          "weight": "900"
+        }
+      ],
+      "displayName": "BBC Reith Serif"
+    },
+    "BBC Reith Sans": {
+      "type": "custom",
+      "files": {
+        "300": "https://media.brand.dev/fonts/067fc934eebd7a7feb2f742341bbfbb8a89608f6484f7d7d1a92850dc834c765.woff2",
+        "400": "https://media.brand.dev/fonts/13af37b33a332856c4f9194d2020bea0d8e91b078aac2f68ee90940dd7fdc070.woff2",
+        "500": "https://media.brand.dev/fonts/cf53949ae979b2772510ce7ef6ec5f61072c91d2aa0625c412f29a9a229b1c42.woff2",
+        "700": "https://media.brand.dev/fonts/c2daf1f588a2908c2be252977f1ede62aef30dc7f7cbdd1802a05899b45dad3f.woff2",
+        "900": "https://media.brand.dev/fonts/3cdbe1e0c495a3b47c440e0935292f22cd3911bd68240d9076acfc1355b05707.woff2"
+      },
+      "faces": [
+        {
+          "url": "https://media.brand.dev/fonts/067fc934eebd7a7feb2f742341bbfbb8a89608f6484f7d7d1a92850dc834c765.woff2",
+          "style": "normal",
+          "weight": "300"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/13af37b33a332856c4f9194d2020bea0d8e91b078aac2f68ee90940dd7fdc070.woff2",
+          "style": "normal",
+          "weight": "400"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/cf53949ae979b2772510ce7ef6ec5f61072c91d2aa0625c412f29a9a229b1c42.woff2",
+          "style": "normal",
+          "weight": "500"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/c2daf1f588a2908c2be252977f1ede62aef30dc7f7cbdd1802a05899b45dad3f.woff2",
+          "style": "normal",
+          "weight": "700"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/3cdbe1e0c495a3b47c440e0935292f22cd3911bd68240d9076acfc1355b05707.woff2",
+          "style": "normal",
+          "weight": "900"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/331027248637e2e083bd412aa1a097a6b6d8c0a40eb62f0ff95531bc5b616eb7.woff2",
+          "style": "italic",
+          "weight": "300"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/c9b108cd750d6547cdfe16b22237ac3023b3b6344f1266c9c559d0b7a1894cb0.woff2",
+          "style": "italic",
+          "weight": "400"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/8f029a4d5de99de614e4cc80be58845cb55f646ee59fae89c3c076a8a3a2d43a.woff2",
+          "style": "italic",
+          "weight": "500"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/37b4ab987bb855cc6b2bdd5da9b882dcb0be0be372b1f6344538c9f89e809fe9.woff2",
+          "style": "italic",
+          "weight": "700"
+        },
+        {
+          "url": "https://media.brand.dev/fonts/080a8472cb9a81effdf239651cd959082679ac4486d36d89ec45677114ac1f0d.woff2",
+          "style": "italic",
+          "weight": "900"
+        }
+      ],
+      "displayName": "BBC Reith Sans"
+    }
+  }
+}

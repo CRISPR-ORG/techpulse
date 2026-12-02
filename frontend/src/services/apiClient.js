@@ -15,7 +15,7 @@ function buildPathWithQuery(path, params = {}) {
   return serialized ? `${path}?${serialized}` : path;
 }
 
-async function apiRequest(path, options = {}) {
+export async function apiRequest(path, options = {}) {
   const { token, body, headers: inputHeaders, ...requestOptions } = options;
   const headers = new Headers(inputHeaders || {});
   const isFormData =
@@ -120,8 +120,12 @@ export const newsApi = {
     return apiRequest("/stories/trending");
   },
 
-  getStoryArticles(storyId) {
-    return apiRequest(`/stories/${storyId}/articles`);
+  getStoryArticles(storyId, { includeContent = false } = {}) {
+    return apiRequest(
+      buildPathWithQuery(`/stories/${storyId}/articles`, {
+        includeContent: includeContent ? "true" : undefined,
+      }),
+    );
   },
 
   getSources() {
@@ -216,6 +220,13 @@ export const adminApi = {
         token,
       },
     );
+  },
+
+  deletePublishedNews(token, articleId) {
+    return apiRequest(`/admin/news/${encodeURIComponent(articleId)}`, {
+      method: "DELETE",
+      token,
+    });
   },
 };
 

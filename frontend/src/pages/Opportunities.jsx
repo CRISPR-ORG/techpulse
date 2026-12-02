@@ -100,7 +100,7 @@ export default function Opportunities() {
     <div className="page-enter page-content">
       <div className="container">
         <div className="page-header">
-          <p className="section-label">04 //</p>
+          <p className="section-label">OPPORTUNITIES</p>
           <h1 className="section-title">
             opportunities. <span className="highlight">grab them.</span>
           </h1>

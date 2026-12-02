@@ -51,7 +51,7 @@ export default function Hackathons() {
     <div className="page-enter page-content">
       <div className="container">
         <div className="page-header">
-          <p className="section-label">03 //</p>
+          <p className="section-label">HACKATHONS</p>
           <h1 className="section-title">
             the <span className="highlight">hackathon</span> arena
           </h1>

@@ -1,18 +1,10 @@
 import { Link, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
-import NavTerminal from "./NavTerminal";
 import "./Navbar.css";
 
 export default function Navbar() {
   const location = useLocation();
-  const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 30);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -23,15 +15,14 @@ export default function Navbar() {
   }, [location.pathname, location.hash]);
 
   return (
-    <nav className={`navbar ${scrolled ? "scrolled" : ""}`} id="main-nav">
+    <nav className="navbar" id="main-nav">
       <div className="navbar-inner">
         <Link to="/" className="navbar-brand">
           <span className="brand-text">TECHPULSE</span>
-          <span className="brand-separator">//</span>
-          <span className="brand-sub">CAMPUS HUB</span>
+          <span className="brand-sub">CAMPUS TECH BRIEFING</span>
         </Link>
 
-        <div className={`navbar-links ${mobileOpen ? "open" : ""}`}>
+        <div id="primary-navigation" className={`navbar-links ${mobileOpen ? "open" : ""}`}>
           <Link
             to="/"
             className={`nav-link ${location.pathname === "/" ? "active" : ""}`}
@@ -42,39 +33,28 @@ export default function Navbar() {
             to="/news"
             className={`nav-link ${location.pathname === "/news" ? "active" : ""}`}
           >
-            TECH NEWS
+            NEWS
           </Link>
 
-          <div className="nav-dropdown">
-            <span
-              className={`nav-link ${["/opportunities", ...(import.meta.env.VITE_SHOW_OPENSOURCE === "true" ? ["/opensource"] : [])].includes(location.pathname) ? "active" : ""}`}
-            >
-              OPPORTUNITIES ▾
-            </span>
-            <div className="dropdown-menu">
-              <Link to="/opportunities" className="dropdown-item">
-                Job Opportunities
-              </Link>
-              {import.meta.env.VITE_SHOW_OPENSOURCE === "true" && (
-                <Link to="/opensource" className="dropdown-item">
-                  Open Source
-                </Link>
-              )}
-            </div>
-          </div>
+          <Link
+            to="/opportunities"
+            className={`nav-link ${location.pathname === "/opportunities" ? "active" : ""}`}
+          >
+            OPPORTUNITIES
+          </Link>
 
-          <div className="nav-dropdown">
-            <span
+          <details className="nav-dropdown">
+            <summary
               className={`nav-link ${
-                ["/campus-pulse", "/fests", "/clubs", "/feed"].includes(
+                ["/campus-pulse", "/fests", "/clubs"].includes(
                   location.pathname,
                 )
                   ? "active"
                   : ""
               }`}
             >
-              CAMPUS HUB ▾
-            </span>
+              CAMPUS
+            </summary>
             <div className="dropdown-menu">
               <Link to="/campus-pulse" className="dropdown-item">
                 Campus Pulse
@@ -85,24 +65,16 @@ export default function Navbar() {
               <Link to="/clubs" className="dropdown-item">
                 Clubs
               </Link>
-              <Link to="/feed" className="dropdown-item">
-                Feed
-              </Link>
             </div>
-          </div>
-        </div>
-
-        <NavTerminal />
-
-        <div className="navbar-status">
-          <span className="pulse-dot" />
-          <span className="status-text">SYSTEM ONLINE</span>
+          </details>
         </div>
 
         <button
           className={`navbar-hamburger ${mobileOpen ? "open" : ""}`}
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle navigation"
+          aria-expanded={mobileOpen}
+          aria-controls="primary-navigation"
         >
           <span />
           <span />

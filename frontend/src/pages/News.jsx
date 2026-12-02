@@ -187,7 +187,7 @@ export default function News() {
     <div className="page-enter page-content">
       <div className="container">
         <div className="page-header">
-          <p className="section-label">01 //</p>
+          <p className="section-label">LATEST STORIES</p>
           <h1 className="section-title">
             {view === "tech" ? (
               <>

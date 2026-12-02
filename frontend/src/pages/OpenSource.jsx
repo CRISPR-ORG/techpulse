@@ -83,7 +83,7 @@ export default function OpenSource() {
     <div className="page-enter page-content">
       <div className="container">
         <div className="page-header">
-          <p className="section-label">05 //</p>
+          <p className="section-label">OPEN SOURCE</p>
           <h1 className="section-title">
             open source. <span className="highlight">contribute.</span>
           </h1>

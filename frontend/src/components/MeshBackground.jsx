@@ -183,7 +183,7 @@ export default function MeshBackground() {
 
           const alpha = (1 - distance / connectionRadius) * 0.24 + Math.max(point.intensity, otherPoint.intensity) * 0.16;
 
-          context.strokeStyle = `rgba(0, 255, 65, ${alpha})`;
+          context.strokeStyle = `rgba(8, 122, 61, ${alpha * 0.22})`;
           context.lineWidth = 0.7 + Math.max(point.intensity, otherPoint.intensity) * 0.45;
           context.beginPath();
           context.moveTo(point.x, point.y);
@@ -193,9 +193,9 @@ export default function MeshBackground() {
       }
 
       positions.forEach((point) => {
-        const glow = 0.24 + point.intensity * 0.38;
+        const glow = 0.07 + point.intensity * 0.09;
 
-        context.fillStyle = `rgba(120, 255, 156, ${glow})`;
+        context.fillStyle = `rgba(8, 122, 61, ${glow})`;
         context.beginPath();
         context.arc(point.x, point.y, point.radius + point.intensity * 0.7, 0, Math.PI * 2);
         context.fill();

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -6,10 +6,7 @@ import {
   Navigate,
   useLocation,
 } from "react-router-dom";
-import LoadingScreen from "./components/LoadingScreen";
-import MeshBackground from "./components/MeshBackground";
 import Navbar from "./components/Navbar";
-import Ticker from "./components/Ticker";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import News from "./pages/News";
@@ -18,8 +15,10 @@ import Fests from "./pages/Fests";
 import Clubs from "./pages/Clubs";
 import Feed from "./pages/Feed";
 import CampusPulse from "./pages/CampusPulse";
+import CampusPulseArticle from "./pages/CampusPulseArticle";
 import OpenSource from "./pages/OpenSource";
 import Admin from "./pages/Admin";
+import Styleguide from "./pages/Styleguide";
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -52,11 +51,11 @@ function AppContent() {
     <div className="app-content">
       <ScrollToTop />
       <Navbar />
-      <Ticker />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/news" element={<News />} />
         <Route path="/campus-pulse" element={<CampusPulse />} />
+        <Route path="/campus-pulse/:storyId" element={<CampusPulseArticle />} />
         <Route path="/opportunities" element={<Opportunities />} />
         {import.meta.env.VITE_SHOW_OPENSOURCE === "true" && (
           <Route path="/opensource" element={<OpenSource />} />
@@ -64,6 +63,7 @@ function AppContent() {
         <Route path="/fests" element={<Fests />} />
         <Route path="/clubs" element={<Clubs />} />
         <Route path="/feed" element={<Feed />} />
+        <Route path="/styleguide" element={<Styleguide />} />
         {/* /campus-admin is the Campus Pulse publishing portal. */}
         <Route path="/campus-admin" element={<Admin />} />
         <Route path="/admin" element={<Navigate to="/campus-admin" replace />} />
@@ -74,12 +74,8 @@ function AppContent() {
 }
 
 export default function App() {
-  const [loading, setLoading] = useState(true);
-
   return (
     <div className="app-shell">
-      <MeshBackground />
-      {loading && <LoadingScreen onComplete={() => setLoading(false)} />}
       <Router>
         <AppContent />
       </Router>

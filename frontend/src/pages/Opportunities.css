@@ -116,8 +116,9 @@
 }
 
 .opp-apply:hover {
-  color: #fff;
-  letter-spacing: 2px;
+  color: var(--green-dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Mobile cards */

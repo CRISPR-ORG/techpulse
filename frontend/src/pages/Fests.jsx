@@ -9,7 +9,7 @@ export default function Fests({ embedded = false, showHeader = true } = {}) {
     <div className="container">
       {showHeader && (
         <div className="page-header">
-          <p className="section-label">05 //</p>
+          <p className="section-label">CAMPUS EVENTS</p>
           <h1 className="section-title">
             fest <span className="highlight">chronicles</span> — winners & glory
           </h1>

@@ -32,7 +32,7 @@
 }
 
 .os-toggle-btn.active {
-  color: var(--bg-primary);
+  color: #132018;
   background: var(--green);
   box-shadow: var(--shadow-glow-green);
 }
@@ -42,7 +42,7 @@
 }
 
 .os-toggle-btn.active:hover {
-  color: var(--bg-primary);
+  color: #132018;
 }
 
 /* Language filter */

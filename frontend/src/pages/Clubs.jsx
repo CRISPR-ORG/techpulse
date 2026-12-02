@@ -5,7 +5,7 @@ export default function Clubs({ embedded = false, showHeader = true } = {}) {
     <div className="container">
       {showHeader && (
         <div className="page-header">
-          <p className="section-label">06 //</p>
+          <p className="section-label">STUDENT CLUBS</p>
           <h1 className="section-title">
             club <span className="highlight">dispatch</span> — what's cooking
           </h1>

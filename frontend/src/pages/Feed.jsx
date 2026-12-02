@@ -5,7 +5,7 @@ export default function Feed({ embedded = false, showHeader = true } = {}) {
     <div className="container">
       {showHeader && (
         <div className="page-header">
-          <p className="section-label">07 //</p>
+          <p className="section-label">COMMUNITY FEED</p>
           <h1 className="section-title">
             the <span className="highlight">feed</span> — live from X
           </h1>
