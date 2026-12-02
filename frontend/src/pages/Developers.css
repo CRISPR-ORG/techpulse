@@ -1,0 +1,21 @@
+.developers-page { min-height: calc(100vh - var(--nav-height)); }
+.developers-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 920px; }
+.developer-card { display: flex; min-width: 0; align-items: center; gap: 16px; padding: 20px; }
+.developer-avatar { display: grid; width: 54px; height: 54px; flex: 0 0 auto; place-items: center; border: 1px solid var(--border-green); border-radius: 50%; background: var(--green-soft); color: var(--green); font: 700 .9rem var(--font-mono); }
+.developer-info { min-width: 0; }
+.developer-info h2 { overflow-wrap: anywhere; color: var(--text-heading); font: 600 1.15rem/1.3 var(--font-display); }
+.developer-info p { margin-top: 4px; color: var(--text-dim); font: .75rem var(--font-mono); }
+.developer-github { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--green); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.developer-github:hover { color: var(--green-dim); }
+
+@media (max-width: 680px) {
+  .developers-grid { grid-template-columns: 1fr; }
+  .developer-card { gap: 12px; padding: 16px; }
+  .developer-avatar { width: 46px; height: 46px; }
+  .developer-github { font-size: .7rem; }
+}
+
+@media (max-width: 430px) {
+  .developer-card { align-items: flex-start; flex-wrap: wrap; }
+  .developer-github { margin: 2px 0 0 58px; }
+}

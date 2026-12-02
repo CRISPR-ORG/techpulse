@@ -43,6 +43,13 @@ export default function Navbar() {
             OPPORTUNITIES
           </Link>
 
+          <Link
+            to="/opensource"
+            className={`nav-link ${location.pathname === "/opensource" ? "active" : ""}`}
+          >
+            OPEN SOURCE
+          </Link>
+
           <details className="nav-dropdown">
             <summary
               className={`nav-link ${

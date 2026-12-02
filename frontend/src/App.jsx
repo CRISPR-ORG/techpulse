@@ -19,6 +19,7 @@ import CampusPulseArticle from "./pages/CampusPulseArticle";
 import OpenSource from "./pages/OpenSource";
 import Admin from "./pages/Admin";
 import Styleguide from "./pages/Styleguide";
+import Developers from "./pages/Developers";
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -57,9 +58,8 @@ function AppContent() {
         <Route path="/campus-pulse" element={<CampusPulse />} />
         <Route path="/campus-pulse/:storyId" element={<CampusPulseArticle />} />
         <Route path="/opportunities" element={<Opportunities />} />
-        {import.meta.env.VITE_SHOW_OPENSOURCE === "true" && (
-          <Route path="/opensource" element={<OpenSource />} />
-        )}
+        <Route path="/opensource" element={<OpenSource />} />
+        <Route path="/developers" element={<Developers />} />
         <Route path="/fests" element={<Fests />} />
         <Route path="/clubs" element={<Clubs />} />
         <Route path="/feed" element={<Feed />} />
