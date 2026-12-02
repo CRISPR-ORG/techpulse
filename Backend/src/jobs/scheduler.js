@@ -49,6 +49,11 @@ if (DIGEST_ENABLED) {
   for (const problem of checkDeliveryConfig()) {
     console.warn(`[Scheduler] Digest warning: ${problem}`);
   }
+  if (!isDatabaseConfigured) {
+    console.warn(
+      "[Scheduler] Digest needs DATABASE_URL to read the active subscriber list.",
+    );
+  }
 } else {
   console.log("[Scheduler] Daily digest disabled (DIGEST_ENABLED=false).");
 }

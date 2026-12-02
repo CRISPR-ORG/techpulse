@@ -7,7 +7,6 @@ const {
 } = require("../services/utils/sanitizeText");
 
 const DEFAULT_TIMEZONE = "Asia/Kolkata";
-const DEFAULT_RECIPIENT = "bt25csh002@iiitn.ac.in";
 
 // A 7 AM digest covering only "since midnight" can be nearly empty. When the
 // calendar day is that thin, widen to 24 hours so the email is still useful.
@@ -23,9 +22,8 @@ function getTimezone() {
 }
 
 /**
- * Everyone who should get the digest: homepage subscribers plus the
- * operator's own address (DIGEST_TO_EMAIL), deduped. Falls back to
- * DEFAULT_RECIPIENT only when neither source has anyone yet.
+ * Active homepage subscribers plus any explicitly configured operator
+ * address, deduplicated. Never send to a hardcoded fallback recipient.
  */
 async function getRecipients() {
   const subscribers = await subscribersService.getActiveSubscriberEmails();
@@ -35,11 +33,6 @@ async function getRecipients() {
     .filter(Boolean);
 
   const recipients = new Set([...subscribers, ...adminEmails]);
-
-  if (recipients.size === 0) {
-    recipients.add(DEFAULT_RECIPIENT);
-  }
-
   return [...recipients];
 }
 
@@ -315,9 +308,21 @@ async function runDailyDigest({ dryRun = false } = {}) {
       return { ok: false, count: items.length, error };
     }
 
+    const recipients = await getRecipients();
+    if (recipients.length === 0) {
+      console.log("[Digest] No active subscribers; skipping today's email.");
+      return {
+        ok: true,
+        skipped: true,
+        count: items.length,
+        recipientCount: 0,
+        reason: "No active subscribers",
+      };
+    }
+
     // Recipients ride in Bcc (with the first as the visible To) so
     // subscribers' addresses are never exposed to one another.
-    const [primaryRecipient, ...otherRecipients] = await getRecipients();
+    const [primaryRecipient, ...otherRecipients] = recipients;
     const result = await sendEmail({
       to: primaryRecipient,
       bcc: otherRecipients,

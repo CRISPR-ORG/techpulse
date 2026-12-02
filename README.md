@@ -61,6 +61,8 @@ cp Backend/.env.example Backend/.env
 
 At minimum you'll need a Postgres database (`DATABASE_URL`), plus `GMAIL_USER` and a Gmail App Password (`GMAIL_APP_PASSWORD`) to enable the digest email. For the homepage subscribe button you also need a Google OAuth client ID set as **both** `GOOGLE_CLIENT_ID` (backend) and `VITE_GOOGLE_CLIENT_ID` (frontend) — create an OAuth 2.0 Web application client at [console.cloud.google.com](https://console.cloud.google.com) → APIs & Services → Credentials, and add `http://localhost:5173` plus your production origin to its Authorized JavaScript origins — see `Backend/.env.example` for the required values. Without a database configured, the backend runs on a local on-disk store so the site still works for development.
 
+For local scheduled delivery, copy `Backend/.env.example` to `Backend/.env` (or use the repository-root `.env.local`) and set `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GMAIL_USER`, and `GMAIL_APP_PASSWORD`. Keep `DIGEST_ENABLED=true` and `ENABLE_LOCAL_CRON=true`; the backend scheduler uses `DIGEST_CRON` and `DIGEST_TIMEZONE`, which default to `0 7 * * *` and `Asia/Kolkata`. Start the persistent backend with `npm run start:api` and leave it running. It sends to active subscribers stored in Postgres; it skips delivery if there are no active subscribers. `DIGEST_TO_EMAIL` is optional for an additional operator recipient. Verify Gmail and send one test digest to an address you control with `npm run email:test -- you@example.com --digest`.
+
 For the styleguide extractor, create a Context.dev API key and add `CONTEXT_DEV_API_KEY=...` to the repository-root `.env.local` (copy the single-variable `.env.example` if needed). The backend loads this file server-side; never prefix the key with `VITE_`. In production, configure `CONTEXT_DEV_API_KEY` in the deployment environment. The extractor uses Context.dev's default cache age and its refresh button requests fresh data with `maxAgeMs: 0`. Exports are generated in the browser; applying a theme writes mapped existing CSS variables to this browser's local storage and does not edit the source stylesheet.
 
 ### Database
@@ -105,6 +107,8 @@ This repo deploys as a **single Vercel project**: the React app builds to static
 | `/api/cron/digest` | `30 1 * * *` | Send the daily 7:00 AM IST email digest |
 
 Environment variables must be set separately in the Vercel dashboard (Project → Settings → Environment Variables) — `Backend/.env` is never deployed. `DATABASE_URL` there must point at a Postgres reachable over the network (a managed one such as Neon or RDS, or your own server): a serverless function cannot reach a database on `localhost`, and most managed providers require `PGSSLMODE=require`. Set `VITE_GOOGLE_CLIENT_ID` too — it is read at build time, so the subscribe button stays unconfigured without it. Note: on Vercel's Hobby plan, Cron Jobs fire within a **1-hour flexible window** of the scheduled time, not the exact minute.
+
+For Vercel, configure `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, and a strong `CRON_SECRET` in the Production environment. Keep `DIGEST_ENABLED=true`; Vercel invokes `/api/cron/digest` at `01:30 UTC` (07:00 Asia/Kolkata). Vercel Cron runs only on production deployments. Do not set `ENABLE_LOCAL_CRON=true` for serverless deployments; the cron endpoint is the scheduler there.
 
 ### Running as a standalone container
 
