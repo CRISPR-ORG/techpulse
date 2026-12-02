@@ -56,8 +56,9 @@
 
 .cp-feed {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 370px));
+  justify-content: center;
+  gap: 20px;
   align-items: stretch;
   padding-bottom: 48px;
 }
@@ -150,7 +151,7 @@
   display: block;
   width: 100%;
   overflow: hidden;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 1.9 / 1;
   background: var(--bg-secondary);
 }
 
@@ -241,7 +242,7 @@
 
 @media (max-width: 768px) {
   .cp-feed {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, min(100%, 370px));
     gap: 16px;
   }
 
