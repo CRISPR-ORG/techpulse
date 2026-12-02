@@ -10,9 +10,8 @@ export default function Footer() {
           <span className="footer-brand-note">A daily campus tech briefing</span>
         </div>
         <div className="footer-credit">
-          <span>Made By</span>
-          <img src="/crispr.png" alt="CRISPR logo" width="22" height="22" />
-          <span className="footer-credit-name">Crispr.</span>
+          <img src="/crispr.png" alt="CRISPR logo" width="132" height="132" loading="lazy" />
+          <p>Made By <span className="footer-credit-name">Crispr.</span></p>
         </div>
         <div className="footer-meta">
           <span className="footer-copy">© 2026 TechPulse</span>
