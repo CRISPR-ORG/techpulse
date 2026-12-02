@@ -110,27 +110,13 @@ export default function Home() {
 
   return (
     <div className="page-enter">
-      {/* ── HERO ── */}
-      <section className="hero" id="hero">
+      <section className="home-intro">
         <div className="container">
-          <div className="hero-content">
-            <p className="hero-subtitle">TECHPULSE · DAILY BRIEFING</p>
-            <h1 className="hero-title">
-              Tech news,<br />
-              <span className="hero-title-accent">without the noise.</span>
-            </h1>
-            <p className="hero-desc">
-              The tech stories, campus updates, and opportunities worth your time.
-            </p>
-            <div className="hero-actions">
-              <Link to="/news" className="btn btn--green">
-                <span>Latest stories</span>
-              </Link>
-              <a href="#subscribe" className="btn btn--ghost">
-                <span>Subscribe</span>
-              </a>
-            </div>
-          </div>
+          <h1>Your daily briefing on what matters in tech.</h1>
+          <p>
+            TechPulse brings together essential technology news, campus updates,
+            and opportunities in one clear, thoughtful read.
+          </p>
         </div>
       </section>
 
