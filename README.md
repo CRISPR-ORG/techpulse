@@ -11,6 +11,7 @@ Campus tech news, opportunities, and community hub — a live feed of tech news 
 - **Fests & Clubs** (`/fests`, `/clubs`) — campus event and club listings.
 - **Daily Email Digest** — an automated 7:00 AM email of the day's top 25 tech stories, sent through Gmail (SMTP, App Password). Visitors subscribe from the homepage by signing in with Google — open to any Google account, and the address is taken from the verified ID token rather than typed in; subscribers live in the `subscribers` table.
 - **Admin Portal** (`/campus-admin`) — JWT-authenticated portal for publishing Campus Pulse posts and triggering the digest on demand.
+- **Styleguide Extractor** (`/styleguide`) — extracts and previews website design tokens using Context.dev, with CSS, JSON, and Tailwind exports.
 
 See [`admin panel.md`](./admin%20panel.md) for detailed documentation of the admin portal and the daily digest job (schedule, Gmail setup, subscriber flow, troubleshooting).
 
@@ -59,6 +60,8 @@ cp Backend/.env.example Backend/.env
 ```
 
 At minimum you'll need a Postgres database (`DATABASE_URL`), plus `GMAIL_USER` and a Gmail App Password (`GMAIL_APP_PASSWORD`) to enable the digest email. For the homepage subscribe button you also need a Google OAuth client ID set as **both** `GOOGLE_CLIENT_ID` (backend) and `VITE_GOOGLE_CLIENT_ID` (frontend) — create an OAuth 2.0 Web application client at [console.cloud.google.com](https://console.cloud.google.com) → APIs & Services → Credentials, and add `http://localhost:5173` plus your production origin to its Authorized JavaScript origins — see `Backend/.env.example` for the required values. Without a database configured, the backend runs on a local on-disk store so the site still works for development.
+
+For the styleguide extractor, create a Context.dev API key and add `CONTEXT_DEV_API_KEY=...` to the repository-root `.env.local` (copy the single-variable `.env.example` if needed). The backend loads this file server-side; never prefix the key with `VITE_`. In production, configure `CONTEXT_DEV_API_KEY` in the deployment environment. The extractor uses Context.dev's default cache age and its refresh button requests fresh data with `maxAgeMs: 0`. Exports are generated in the browser; applying a theme writes mapped existing CSS variables to this browser's local storage and does not edit the source stylesheet.
 
 ### Database
 

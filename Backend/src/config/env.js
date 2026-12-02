@@ -19,12 +19,19 @@ const path = require("path");
  */
 
 const BACKEND_ROOT = path.join(__dirname, "..", "..");
+const PROJECT_ROOT = path.join(BACKEND_ROOT, "..");
 
 require("dotenv").config({
-  // `.env.local` wins over `.env` for keys it defines, and is gitignored -
-  // the usual place for a personal override of a committed default.
-  path: [path.join(BACKEND_ROOT, ".env.local"), path.join(BACKEND_ROOT, ".env")],
+  // The repository-root `.env.local` is gitignored and is the preferred local
+  // location for server-only keys shared by the app. Backend-local env files
+  // remain supported for existing deployments and developer setups.
+  // Earlier files take precedence when the same key appears more than once.
+  path: [
+    path.join(PROJECT_ROOT, ".env.local"),
+    path.join(BACKEND_ROOT, ".env.local"),
+    path.join(BACKEND_ROOT, ".env"),
+  ],
   quiet: true,
 });
 
-module.exports = { BACKEND_ROOT };
+module.exports = { BACKEND_ROOT, PROJECT_ROOT };
