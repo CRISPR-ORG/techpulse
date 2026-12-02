@@ -266,7 +266,8 @@
 .admin-editor-toolbar .admin-tool-button { min-height: 34px; padding: 0 10px; }
 .admin-editor-toolbar .admin-tool-button:nth-child(3) { font-weight: 800; }
 .admin-editor-toolbar .admin-tool-button:nth-child(4) { font-style: italic; }
-.admin-image-alt, .admin-image-caption, .admin-image-select { min-height: 34px; max-width: 160px; padding: 0 9px; border: 1px solid var(--border-primary); border-radius: 4px; background: var(--bg-card); color: var(--text-primary); font: .7rem var(--font-body); }
+.admin-image-url, .admin-image-alt, .admin-image-caption, .admin-image-select { min-height: 34px; max-width: 160px; padding: 0 9px; border: 1px solid var(--border-primary); border-radius: 4px; background: var(--bg-card); color: var(--text-primary); font: .7rem var(--font-body); }
+.admin-image-url { width: min(260px, 100%); max-width: none; }
 .admin-image-caption { max-width: 190px; }
 .admin-image-select { max-width: 100px; }
 .admin-image-button { margin-left: auto; border-color: var(--border-green); color: var(--green); }

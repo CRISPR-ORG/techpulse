@@ -49,10 +49,10 @@ export default function AdminPublishForm({
   isSubmitting,
 }) {
   const bodyRef = useRef(null);
-  const bodyImageInputRef = useRef(null);
   const coverImageInputRef = useRef(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [imageError, setImageError] = useState("");
+  const [bodyImageUrl, setBodyImageUrl] = useState("");
   const [imageAlt, setImageAlt] = useState("");
   const [imageCaption, setImageCaption] = useState("");
   const [imageWidth, setImageWidth] = useState("100%");
@@ -93,7 +93,7 @@ export default function AdminPublishForm({
     });
   }
 
-  async function handleImageUpload(event, target) {
+  async function handleCoverUpload(event) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -102,22 +102,33 @@ export default function AdminPublishForm({
     setIsProcessingImage(true);
     try {
       const image = await optimizeImage(file);
-      if (target === "cover") {
-        if (image.length > 1.5 * 1024 * 1024) throw new Error("Compressed cover image must be under 1.5 MB.");
-        onFieldChange("imageUrl", image);
-      } else {
-        if (image.length > 1.5 * 1024 * 1024) throw new Error("Compressed story image must be under 1.5 MB.");
-        const alt = (imageAlt || file.name.replace(/\.[^.]+$/, "")).replace(/[\]\n]/g, " ");
-        const caption = imageCaption.replace(/["\n]/g, " ").trim();
-        const title = caption ? ` "${caption}"` : "";
-        const imageMarkdown = `\n\n![${alt}](${image}${title}){width=${imageWidth} align=${imageAlignment}}\n\n`;
-        insertAtCursor(imageMarkdown);
-      }
+      if (image.length > 1.5 * 1024 * 1024) throw new Error("Compressed cover image must be under 1.5 MB.");
+      onFieldChange("imageUrl", image);
     } catch (error) {
       setImageError(error.message || "Unable to add this image.");
     } finally {
       setIsProcessingImage(false);
     }
+  }
+
+  function insertImageUrl() {
+    setImageError("");
+    let imageUrl;
+    try {
+      const parsed = new URL(bodyImageUrl.trim());
+      if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("invalid protocol");
+      imageUrl = parsed.href.replace(/\)/g, "%29");
+    } catch {
+      setImageError("Enter a valid http or https image URL.");
+      return;
+    }
+
+    const alt = (imageAlt || "Story image").replace(/[\]\n]/g, " ");
+    const caption = imageCaption.replace(/["\n]/g, " ").trim();
+    const title = caption ? ` "${caption}"` : "";
+    const imageMarkdown = `\n\n![${alt}](${imageUrl}${title}){width=${imageWidth} align=${imageAlignment}}\n\n`;
+    insertAtCursor(imageMarkdown);
+    setBodyImageUrl("");
   }
 
   return (
@@ -170,7 +181,7 @@ export default function AdminPublishForm({
               onChange={(event) => onFieldChange("imageUrl", event.target.value)}
               placeholder="Paste an image URL or upload a cover"
             />
-              <input ref={coverImageInputRef} className="admin-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => handleImageUpload(event, "cover")} />
+              <input ref={coverImageInputRef} className="admin-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleCoverUpload} />
             <button type="button" className="admin-tool-button" onClick={() => coverImageInputRef.current?.click()} disabled={isProcessingImage}>
               {isProcessingImage ? "Optimizing…" : "Upload cover"}
             </button>
@@ -191,7 +202,7 @@ export default function AdminPublishForm({
                 {action.label}
               </button>
             ))}
-            <input ref={bodyImageInputRef} className="admin-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => handleImageUpload(event, "body")} />
+            <input className="admin-image-url" type="url" value={bodyImageUrl} onChange={(event) => setBodyImageUrl(event.target.value)} placeholder="https://example.com/image.jpg" aria-label="Image URL to insert into story" />
             <input className="admin-image-alt" value={imageAlt} onChange={(event) => setImageAlt(event.target.value)} placeholder="Alt text" aria-label="Image alternative text" />
             <input className="admin-image-caption" value={imageCaption} onChange={(event) => setImageCaption(event.target.value)} placeholder="Caption (optional)" aria-label="Image caption" />
             <select className="admin-image-select" value={imageWidth} onChange={(event) => setImageWidth(event.target.value)} aria-label="Image size">
@@ -200,8 +211,8 @@ export default function AdminPublishForm({
             <select className="admin-image-select" value={imageAlignment} onChange={(event) => setImageAlignment(event.target.value)} aria-label="Image alignment">
               <option value="left">Left</option><option value="center">Center</option><option value="right">Right</option>
             </select>
-            <button type="button" className="admin-tool-button admin-image-button" onClick={() => bodyImageInputRef.current?.click()} disabled={isProcessingImage}>
-              {isProcessingImage ? "Adding image…" : "＋ Image"}
+            <button type="button" className="admin-tool-button admin-image-button" onClick={insertImageUrl}>
+              Add image URL
             </button>
             <button type="button" className="admin-tool-button admin-preview-button" onClick={() => setIsPreviewing((value) => !value)}>
               {isPreviewing ? "Edit" : "Preview"}
@@ -231,7 +242,7 @@ export default function AdminPublishForm({
           )}
           {errors.content ? <p className="admin-field-error">{errors.content}</p> : null}
           {imageError ? <p className="admin-field-error">{imageError}</p> : null}
-          <p className="admin-field-help">Uploaded images are optimized automatically.</p>
+          <p className="admin-field-help">Add images to the story using a direct image URL.</p>
         </div>
 
         <div className="admin-field">
