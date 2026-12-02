@@ -65,8 +65,8 @@ ol {
 }
 
 ::selection {
-  background: #315940;
-  color: #f3f6f3;
+  background: #dedede;
+  color: #202020;
 }
 
 ::-webkit-scrollbar {

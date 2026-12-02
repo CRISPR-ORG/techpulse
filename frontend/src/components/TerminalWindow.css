@@ -3,6 +3,12 @@
    ═══════════════════════════════════════════════════════════ */
 
 .terminal-window {
+  --text-primary: #e7e9e7;
+  --text-secondary: #c4c9c5;
+  --text-dim: #a5aca7;
+  --green: #b4c0c4;
+  --green-dim: #c5ced1;
+  --border-primary: #414943;
   background: var(--bg-terminal);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);

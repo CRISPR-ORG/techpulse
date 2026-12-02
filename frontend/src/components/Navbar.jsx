@@ -2,9 +2,22 @@ import { Link, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import "./Navbar.css";
 
+const THEME_STORAGE_KEY = "techpulse_theme_mode";
+
+function getSavedTheme() {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark"
+      ? "dark"
+      : "light";
+  } catch {
+    return "light";
+  }
+}
+
 export default function Navbar() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [theme, setTheme] = useState(getSavedTheme);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -13,6 +26,15 @@ export default function Navbar() {
 
     return () => window.cancelAnimationFrame(frame);
   }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // The current page still gets the selected theme if storage is blocked.
+    }
+  }, [theme]);
 
   return (
     <nav className="navbar" id="main-nav">
@@ -74,6 +96,17 @@ export default function Navbar() {
               </Link>
             </div>
           </details>
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            aria-pressed={theme === "dark"}
+            title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          >
+            <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
+            <span>{theme === "dark" ? "LIGHT" : "DARK"}</span>
+          </button>
         </div>
 
         <button

@@ -32,9 +32,8 @@
 }
 
 .os-toggle-btn.active {
-  color: #132018;
-  background: var(--green);
-  box-shadow: var(--shadow-glow-green);
+  color: var(--green);
+  background: var(--bg-secondary);
 }
 
 .os-toggle-btn:hover {
@@ -42,7 +41,7 @@
 }
 
 .os-toggle-btn.active:hover {
-  color: #132018;
+  color: var(--green-dim);
 }
 
 /* Language filter */
@@ -74,7 +73,7 @@
 .os-lang-btn.active {
   color: var(--green);
   border-color: var(--border-green);
-  background: var(--green-glow);
+  background: var(--bg-secondary);
 }
 
 /* Cards */

@@ -22,12 +22,12 @@
 .sg-button { min-height: 42px; padding: 0 15px; border: 1px solid var(--border-primary); background: transparent; color: var(--text-secondary); font: 600 0.65rem var(--font-mono); letter-spacing: .8px; white-space: nowrap; transition: .18s ease; }
 .sg-button:hover:not(:disabled) { border-color: var(--green); color: var(--green); }
 .sg-button:disabled { opacity: .45; cursor: wait; }
-.sg-button-primary { border-color: var(--green); background: var(--green); color: #132018; }
-.sg-button-primary:hover:not(:disabled) { border-color: var(--green-dim); background: var(--green-dim); color: #132018; box-shadow: none; }
+.sg-button-primary { border-color: var(--border-hover); background: var(--bg-secondary); color: var(--green); }
+.sg-button-primary:hover:not(:disabled) { border-color: var(--green); background: var(--bg-card-hover); color: var(--green-dim); box-shadow: none; }
 .sg-button-primary span { margin-left: 9px; }
 .sg-button-quiet { min-height: 38px; }
 .sg-search-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; color: var(--text-dim); font: 0.55rem var(--font-mono); letter-spacing: 1px; }
-.sg-spinner { width: 11px; height: 11px; display: inline-block; margin-right: 5px; vertical-align: -1px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; animation: sg-spin .7s linear infinite; }
+.sg-spinner { width: 11px; height: 11px; display: inline-block; margin-right: 5px; vertical-align: -1px; border: 2px solid rgba(32,45,36,.18); border-top-color: var(--green); border-radius: 50%; animation: sg-spin .7s linear infinite; }
 @keyframes sg-spin { to { transform: rotate(360deg); } }
 .sg-alert, .sg-notice { margin-top: 16px; padding: 13px 16px; border: 1px solid rgba(255, 132, 116, .35); color: #ffc3b8; background: #382a28; font: .85rem var(--font-mono); }
 .sg-notice { border-color: var(--border-green); color: var(--green); background: var(--green-glow); }
@@ -102,7 +102,7 @@
 .sg-export-actions button, .sg-reset-button { min-height: 40px; padding: 0 12px; border: 1px solid var(--border-primary); background: transparent; color: var(--text-secondary); font: .58rem var(--font-mono); letter-spacing: .5px; }
 .sg-export-actions button:hover, .sg-reset-button:hover { border-color: var(--green); color: var(--green); }
 .sg-export-actions button:first-letter { color: var(--green); }
-.sg-apply-panel { border-color: var(--border-green); background: linear-gradient(100deg, var(--green-soft), var(--bg-card) 56%); }
+.sg-apply-panel { border-color: var(--border-primary); background: var(--bg-card); }
 .sg-apply-panel > div:first-child { max-width: 600px; }
 .sg-apply-actions { align-items: center; }
 @media (max-width: 850px) {
