@@ -40,20 +40,6 @@
   color: var(--text-primary);
 }
 
-.cp-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  color: var(--text-dim);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 1px;
-}
-
-.cp-hint-text {
-  opacity: 0.9;
-}
-
 .cp-feed {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 370px));

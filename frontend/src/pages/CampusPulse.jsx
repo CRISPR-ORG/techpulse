@@ -156,10 +156,6 @@ export function CampusPulseContent({ defaultTab = 'newsletter' } = {}) {
           </button>
         </div>
 
-        <div className="cp-hint">
-          <span className="pulse-dot" />
-          <span className="cp-hint-text">campus stories, events, clubs, and live updates</span>
-        </div>
       </div>
 
       {tab === 'newsletter' ? (
@@ -236,7 +232,7 @@ export default function CampusPulse() {
             Campus Pulse <span className="highlight">stories.</span>
           </h1>
           <p className="page-desc">
-            In-depth campus news, student stories, events, and updates — all in one place.
+            The tech stories, campus updates, and opportunities worth your time.
           </p>
         </div>
 
