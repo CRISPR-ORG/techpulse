@@ -203,10 +203,12 @@ async function createManualArticle(
   sourceName,
   imageUrl = null,
   publishedAt = null,
+  content = null,
 ) {
   const articleInput = {
     title,
     description,
+    content,
     url,
     source_name: sourceName,
     image_url: imageUrl,
@@ -229,19 +231,20 @@ async function createManualArticle(
   try {
     const created = await one(
       `INSERT INTO articles
-              (story_id, title, description, url, source_name, image_url,
+              (story_id, title, description, content, url, source_name, image_url,
                published_at, published_by_admin_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
                -- Resolved through a lookup so a stale or unknown admin id
                -- becomes NULL instead of tripping the foreign key and losing
                -- the whole post.
-               (SELECT id FROM admin_users WHERE id = $8))
+               (SELECT id FROM admin_users WHERE id = $9))
        ON CONFLICT (url) DO NOTHING
        RETURNING *`,
       [
         storyId,
         articleInput.title,
         articleInput.description,
+        articleInput.content,
         articleInput.url,
         articleInput.source_name,
         articleInput.image_url,
@@ -295,7 +298,9 @@ async function getAdminPublishedArticles(adminId, limit = 20, offset = 0) {
 
   try {
     const data = await rows(
-      `SELECT * FROM articles
+      `SELECT id, story_id, title, description, url, source_name, image_url,
+              published_by_admin_id, published_at, created_at
+         FROM articles
         WHERE published_by_admin_id = $1
         ORDER BY published_at DESC
         LIMIT $2 OFFSET $3`,
@@ -309,9 +314,32 @@ async function getAdminPublishedArticles(adminId, limit = 20, offset = 0) {
   }
 }
 
+/** Delete one of the signed-in admin's posts, never another admin's row. */
+async function deleteAdminArticle(articleId, adminId) {
+  if (!isUuid(articleId) || !adminId) return null;
+
+  let deleted = null;
+  if (isUuid(adminId) && (await isDatabaseReady())) {
+    deleted = await one(
+      `DELETE FROM articles
+        WHERE id = $1 AND published_by_admin_id = $2
+        RETURNING id, story_id, url, title`,
+      [articleId, adminId],
+    );
+  }
+
+  const localArticle = fallbackStore.deleteAdminArticle(
+    articleId,
+    adminId,
+    deleted?.url,
+  );
+  return deleted || localArticle;
+}
+
 module.exports = {
   verifyAdminLogin,
   getAdminById,
   createManualArticle,
   getAdminPublishedArticles,
+  deleteAdminArticle,
 };

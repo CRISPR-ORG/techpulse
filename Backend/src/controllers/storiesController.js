@@ -187,19 +187,25 @@ async function getStoryArticles(req, res) {
     const storyId = req.params.id;
     const limit = toPositiveInt(req.query.limit, 50);
     const offset = toNonNegativeInt(req.query.offset, 0);
-    const key = cacheKeys.storyArticles({ storyId, limit, offset });
+    const includeContent = req.query.includeContent === "true";
+    const key = `${cacheKeys.storyArticles({ storyId, limit, offset })}:summary`;
 
-    const cached = await getJSON(key);
-    if (cached !== null) {
-      return res.json(cached);
+    if (!includeContent) {
+      const cached = await getJSON(key);
+      if (cached !== null) {
+        return res.json(cached);
+      }
     }
 
     const articles = await articlesService.getArticlesByStoryId(
       storyId,
       limit,
       offset,
+      { includeContent },
     );
-    await setJSON(key, articles, CACHE_TTL.STORY_ARTICLES);
+    if (!includeContent) {
+      await setJSON(key, articles, CACHE_TTL.STORY_ARTICLES);
+    }
     res.json(articles);
   } catch (err) {
     res.status(500).json({ error: "Server error" });
@@ -208,7 +214,12 @@ async function getStoryArticles(req, res) {
 
 async function getStoryById(req, res) {
   try {
-    const articles = await articlesService.getArticlesByStoryId(req.params.id);
+    const articles = await articlesService.getArticlesByStoryId(
+      req.params.id,
+      50,
+      0,
+      { includeContent: false },
+    );
     if (!articles.length)
       return res.status(404).json({ error: "Story not found" });
     // also record a click when someone opens a story

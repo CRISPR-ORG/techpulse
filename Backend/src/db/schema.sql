@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS articles (
   story_id               UUID REFERENCES stories(id) ON DELETE CASCADE,
   title                  TEXT NOT NULL,
   description            TEXT,
+  content                TEXT,
   -- UNIQUE is what makes ingest idempotent: re-running the worker over the
   -- same feeds inserts nothing new.
   url                    TEXT NOT NULL UNIQUE,
@@ -64,6 +65,8 @@ CREATE TABLE IF NOT EXISTS articles (
   published_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_at             TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS content TEXT;
 
 -- ── Digest subscribers ──
 -- Everyone who signed up for the 7 AM email. Addresses only ever arrive from

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import AdminPublishForm from "../components/AdminPublishForm";
 import { adminApi } from "../services/apiClient";
 import "./Admin.css";
@@ -14,10 +15,10 @@ const INITIAL_LOGIN = {
 const INITIAL_PUBLISH_VALUES = {
   title: "",
   description: "",
+  content: "",
   url: "",
   sourceName: "Campus Pulse Admin",
   imageUrl: "",
-  mainImage: "",
   publishedAt: "",
 };
 
@@ -57,7 +58,6 @@ function validatePublishForm(values) {
   const description = values.description.trim();
   const url = values.url.trim();
   const imageUrl = values.imageUrl.trim();
-  const mainImage = values.mainImage.trim();
   const publishedAt = values.publishedAt.trim();
 
   if (!title) {
@@ -65,21 +65,23 @@ function validatePublishForm(values) {
   }
 
   if (!description) {
-    errors.description = "Description is required.";
+    errors.description = "A short summary is required.";
   }
 
-  if (!url) {
-    errors.url = "Reference URL is required.";
-  } else if (!/^https?:\/\//i.test(url)) {
+  if (!values.content.trim()) {
+    errors.content = "Write the body of your post before publishing.";
+  }
+
+  if (url && !/^https?:\/\//i.test(url)) {
     errors.url = "URL must start with http:// or https://.";
   }
 
-  if (imageUrl && !/^https?:\/\//i.test(imageUrl)) {
-    errors.imageUrl = "Image URL must start with http:// or https://.";
-  }
-
-  if (mainImage && !/^https?:\/\//i.test(mainImage)) {
-    errors.mainImage = "Main Image URL must start with http:// or https://.";
+  if (
+    imageUrl &&
+    !/^https?:\/\//i.test(imageUrl) &&
+    !/^data:image\/(?:webp|png|jpe?g|gif);base64,/i.test(imageUrl)
+  ) {
+    errors.imageUrl = "Add an image upload or an http(s) image URL.";
   }
 
   if (publishedAt && Number.isNaN(Date.parse(publishedAt))) {
@@ -115,6 +117,9 @@ export default function Admin() {
   const [publishedNews, setPublishedNews] = useState([]);
   const [isPublishedNewsLoading, setIsPublishedNewsLoading] = useState(false);
   const [publishedNewsError, setPublishedNewsError] = useState("");
+  const [deleteTargetId, setDeleteTargetId] = useState("");
+  const [deletingId, setDeletingId] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
   const clearAuthState = useCallback(() => {
     setToken("");
@@ -228,6 +233,24 @@ export default function Admin() {
     setPublishErrors({});
     setPublishedNewsError("");
     setIsPublishedNewsLoading(false);
+    setDeleteTargetId("");
+    setDeleteError("");
+  };
+
+  const handleDeletePublished = async (entry) => {
+    if (!entry?.id) return;
+
+    setDeletingId(entry.id);
+    setDeleteError("");
+    try {
+      await adminApi.deletePublishedNews(token, entry.id);
+      setPublishedNews((current) => current.filter((item) => item.id !== entry.id));
+      setDeleteTargetId("");
+    } catch (error) {
+      setDeleteError(error.message || "Unable to delete this post.");
+    } finally {
+      setDeletingId("");
+    }
   };
 
   const handlePublishFieldChange = (name, value) => {
@@ -261,10 +284,10 @@ export default function Admin() {
     const payload = {
       title: publishValues.title.trim(),
       description: publishValues.description.trim(),
-      url: publishValues.url.trim(),
+      content: publishValues.content.trim(),
+      url: publishValues.url.trim() || undefined,
       sourceName: publishValues.sourceName.trim() || undefined,
       imageUrl: publishValues.imageUrl.trim() || undefined,
-      mainImage: publishValues.mainImage.trim() || undefined,
       publishedAt: publishValues.publishedAt
         ? new Date(publishValues.publishedAt).toISOString()
         : undefined,
@@ -283,9 +306,9 @@ export default function Admin() {
         ...prev,
         title: "",
         description: "",
+        content: "",
         url: "",
         imageUrl: "",
-        mainImage: "",
         publishedAt: "",
       }));
       await loadPublishedNews(token);
@@ -305,13 +328,13 @@ export default function Admin() {
     <div className="page-enter page-content">
       <div className="container">
         <div className="page-header">
-          <p className="section-label">08 //</p>
+          <p className="section-label">ADMIN</p>
           <h1 className="section-title">
             admin <span className="highlight">publishing</span> console
           </h1>
           <p className="page-desc">
-            Publish Campus Pulse updates for all users. Every post appears in
-            the Campus Hub newsletter feed immediately after publishing.
+            Write and publish full Campus Pulse stories. Each post gets its own
+            blog page and appears in the campus feed right away.
           </p>
         </div>
 
@@ -370,22 +393,22 @@ export default function Admin() {
           </section>
         ) : (
           <div className="admin-layout">
-            <section>
-              <div className="card admin-session-card">
-                <div className="admin-session-user">
-                  <p className="admin-panel-label">// AUTH SESSION</p>
-                  <h2 className="admin-panel-title">{adminProfile.username}</h2>
-                  <p className="admin-panel-subtitle">
-                    role: {adminProfile.role || "admin"}
-                    {adminProfile.email ? `  •  ${adminProfile.email}` : ""}
-                  </p>
-                </div>
-
-                <button type="button" className="btn btn--ghost" onClick={handleLogout}>
-                  <span>Logout</span>
-                </button>
+            <div className="card admin-session-card">
+              <div className="admin-session-user">
+                <p className="admin-panel-label">// AUTH SESSION</p>
+                <h2 className="admin-panel-title">{adminProfile.username}</h2>
+                <p className="admin-panel-subtitle">
+                  role: {adminProfile.role || "admin"}
+                  {adminProfile.email ? `  •  ${adminProfile.email}` : ""}
+                </p>
               </div>
 
+              <button type="button" className="btn btn--ghost" onClick={handleLogout}>
+                <span>Logout</span>
+              </button>
+            </div>
+
+            <section>
               <AdminPublishForm
                 values={publishValues}
                 errors={publishErrors}
@@ -410,7 +433,7 @@ export default function Admin() {
             <section className="card admin-published-panel" aria-labelledby="published-news-title">
               <div className="admin-published-header">
                 <div>
-                  <p className="admin-panel-label">// MY PUBLISHED NEWS</p>
+                  <p className="admin-panel-label">// PUBLISHED POSTS</p>
                   <h2 id="published-news-title" className="admin-panel-title">
                     recent entries
                   </h2>
@@ -428,6 +451,7 @@ export default function Admin() {
               {publishedNewsError ? (
                 <p className="admin-banner admin-banner--error">{publishedNewsError}</p>
               ) : null}
+              {deleteError ? <p className="admin-banner admin-banner--error">{deleteError}</p> : null}
 
               {isPublishedNewsLoading ? (
                 <p className="admin-empty">Loading your published entries...</p>
@@ -449,23 +473,53 @@ export default function Admin() {
                         {entry.description || "No description was provided for this item."}
                       </p>
 
-                      {entry.image_url ? (
-                        <img
-                          className="admin-published-image"
-                          src={entry.image_url}
-                          alt={entry.title || "Published item image"}
-                          loading="lazy"
-                        />
-                      ) : null}
+                      <div className="admin-published-media">
+                        <span>TEXT POST</span>
+                        {entry.image_url ? (
+                          <img
+                            className="admin-published-image"
+                            src={entry.image_url}
+                            alt={entry.title || "Published item image"}
+                            loading="lazy"
+                            onError={(event) => { event.currentTarget.hidden = true; }}
+                          />
+                        ) : null}
+                      </div>
 
                       <div className="admin-published-footer">
                         <span className="admin-published-source">
                           {entry.source_name || "Campus Pulse Admin"}
                         </span>
-                        <a href={entry.url} target="_blank" rel="noreferrer" className="admin-published-link">
-                          OPEN SOURCE
-                        </a>
+                        <div className="admin-published-actions">
+                          {entry.story_id ? <Link to={`/campus-pulse/${entry.story_id}`} className="admin-published-link">VIEW POST</Link> : null}
+                          {entry.url && !entry.url.includes("techpulse.local") ? (
+                            <a href={entry.url} target="_blank" rel="noreferrer" className="admin-published-link">SOURCE</a>
+                          ) : null}
+                          <button
+                            type="button"
+                            className="admin-published-delete"
+                            onClick={() => {
+                              setDeleteError("");
+                              setDeleteTargetId(deleteTargetId === entry.id ? "" : entry.id);
+                            }}
+                            aria-expanded={deleteTargetId === entry.id}
+                            disabled={deletingId === entry.id}
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
+                      {deleteTargetId === entry.id ? (
+                        <div className="admin-delete-confirm">
+                          <p>Delete “{entry.title || "Untitled"}”? This can’t be undone.</p>
+                          <div>
+                            <button type="button" className="admin-tool-button" onClick={() => setDeleteTargetId("")} disabled={deletingId === entry.id}>Cancel</button>
+                            <button type="button" className="admin-delete-confirm-button" onClick={() => handleDeletePublished(entry)} disabled={deletingId === entry.id}>
+                              {deletingId === entry.id ? "Deleting…" : "Delete post"}
+                            </button>
+                          </div>
+                        </div>
+                      ) : null}
                     </article>
                   ))}
                 </div>

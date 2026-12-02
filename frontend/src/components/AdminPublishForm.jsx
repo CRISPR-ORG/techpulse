@@ -1,56 +1,44 @@
-const FORM_FIELDS = [
-  {
-    name: "title",
-    label: "Story Title",
-    placeholder: "Campus placement drive opens for batch 2027",
-    helper: "Use a crisp headline. This becomes the story title in Campus Pulse.",
-    required: true,
-  },
-  {
-    name: "description",
-    label: "Description",
-    placeholder:
-      "Share the key update in 1-3 sentences, including deadlines or venue if relevant.",
-    helper: "Required. Keep it informative and direct so users can scan quickly.",
-    required: true,
-    multiline: true,
-  },
-  {
-    name: "url",
-    label: "Reference URL",
-    placeholder: "https://college.edu/notices/placement-drive",
-    helper: "Required. Must start with http:// or https://.",
-    required: true,
-    type: "url",
-  },
-  {
-    name: "sourceName",
-    label: "Source Name",
-    placeholder: "Placement Cell",
-    helper: "Optional. Defaults to Campus Pulse Admin.",
-  },
-  {
-    name: "imageUrl",
-    label: "Image URL",
-    placeholder: "https://cdn.example.com/placement-drive.jpg",
-    helper: "Optional. Article image shown in Campus Pulse cards.",
-    type: "url",
-  },
-  {
-    name: "mainImage",
-    label: "Main Image URL",
-    placeholder: "https://cdn.example.com/cover.jpg",
-    helper:
-      "Optional fallback image for the story record. Leave empty to reuse Image URL.",
-    type: "url",
-  },
-  {
-    name: "publishedAt",
-    label: "Publish At",
-    helper:
-      "Optional. Set a backdated or scheduled timestamp. Leave empty to publish now.",
-    type: "datetime-local",
-  },
+import { useRef, useState } from "react";
+import { CampusPulseMarkdown } from "../pages/CampusPulseArticle";
+
+const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+
+function optimizeImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
+      reject(new Error("Choose a PNG, JPEG, WebP, or GIF image."));
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      reject(new Error("Image files must be under 12 MB."));
+      return;
+    }
+
+    createImageBitmap(file)
+      .then((bitmap) => {
+        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Image processing is unavailable in this browser.");
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        resolve(canvas.toDataURL("image/webp", 0.75));
+      })
+      .catch(() => reject(new Error("This image could not be opened.")));
+  });
+}
+
+const FORMATTING_ACTIONS = [
+  { label: "H2", prefix: "## ", suffix: "", title: "Heading" },
+  { label: "H3", prefix: "### ", suffix: "", title: "Subheading" },
+  { label: "B", prefix: "**", suffix: "**", title: "Bold" },
+  { label: "I", prefix: "_", suffix: "_", title: "Italic" },
+  { label: "❝", prefix: "> ", suffix: "", title: "Quote" },
+  { label: "• List", prefix: "- ", suffix: "", title: "Bulleted list" },
+  { label: "1. List", prefix: "1. ", suffix: "", title: "Numbered list" },
+  { label: "Link", prefix: "[", suffix: "](https://)", title: "Link" },
 ];
 
 export default function AdminPublishForm({
@@ -60,61 +48,215 @@ export default function AdminPublishForm({
   onSubmit,
   isSubmitting,
 }) {
+  const bodyRef = useRef(null);
+  const bodyImageInputRef = useRef(null);
+  const coverImageInputRef = useRef(null);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [imageError, setImageError] = useState("");
+  const [imageAlt, setImageAlt] = useState("");
+  const [imageCaption, setImageCaption] = useState("");
+  const [imageWidth, setImageWidth] = useState("100%");
+  const [imageAlignment, setImageAlignment] = useState("center");
+  const [isPreviewing, setIsPreviewing] = useState(false);
+
+  function insertAtCursor(text) {
+    const textarea = bodyRef.current;
+    if (!textarea) {
+      onFieldChange("content", `${values.content}${text}`);
+      return;
+    }
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const content = values.content || "";
+    const updated = `${content.slice(0, start)}${text}${content.slice(end)}`;
+    onFieldChange("content", updated);
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + text.length, start + text.length);
+    });
+  }
+
+  function formatSelection(action) {
+    const textarea = bodyRef.current;
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selected = values.content.slice(start, end) || "Write here";
+    const replacement = `${action.prefix}${selected}${action.suffix}`;
+    const updated = `${values.content.slice(0, start)}${replacement}${values.content.slice(end)}`;
+    onFieldChange("content", updated);
+    requestAnimationFrame(() => {
+      textarea.focus();
+      const selectionStart = start + action.prefix.length;
+      textarea.setSelectionRange(selectionStart, selectionStart + selected.length);
+    });
+  }
+
+  async function handleImageUpload(event, target) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setImageError("");
+    setIsProcessingImage(true);
+    try {
+      const image = await optimizeImage(file);
+      if (target === "cover") {
+        if (image.length > 1.5 * 1024 * 1024) throw new Error("Compressed cover image must be under 1.5 MB.");
+        onFieldChange("imageUrl", image);
+      } else {
+        if (image.length > 1.5 * 1024 * 1024) throw new Error("Compressed story image must be under 1.5 MB.");
+        const alt = (imageAlt || file.name.replace(/\.[^.]+$/, "")).replace(/[\]\n]/g, " ");
+        const caption = imageCaption.replace(/["\n]/g, " ").trim();
+        const title = caption ? ` "${caption}"` : "";
+        const imageMarkdown = `\n\n![${alt}](${image}${title}){width=${imageWidth} align=${imageAlignment}}\n\n`;
+        insertAtCursor(imageMarkdown);
+      }
+    } catch (error) {
+      setImageError(error.message || "Unable to add this image.");
+    } finally {
+      setIsProcessingImage(false);
+    }
+  }
+
   return (
     <form className="admin-form card" onSubmit={onSubmit} noValidate>
       <div className="admin-form-header">
-        <p className="admin-panel-label">// TEMPLATE INPUT</p>
+        <p className="admin-panel-label">// WRITE A POST</p>
+        <h2 className="admin-panel-title">Create a Campus Pulse story</h2>
         <p className="admin-panel-subtitle">
-          Fill each field to publish a Campus Pulse entry.
+          Write the full story, add images, and preview it in the blog layout before publishing.
         </p>
       </div>
 
       <div className="admin-form-grid">
-        {FORM_FIELDS.map((field) => {
-          const hasError = Boolean(errors[field.name]);
-          const fieldClassName = `admin-field ${field.multiline ? "admin-field--full" : ""} ${
-            field.name === "publishedAt" ? "admin-field--compact" : ""
-          }`;
+        <div className="admin-field admin-field--full">
+          <label htmlFor="admin-title" className="admin-field-label">Story title <span className="admin-required">*</span></label>
+          <input
+            id="admin-title"
+            className={`admin-input ${errors.title ? "is-error" : ""}`}
+            value={values.title}
+            onChange={(event) => onFieldChange("title", event.target.value)}
+            placeholder="Give your story a clear headline"
+            maxLength={180}
+          />
+          {errors.title ? <p className="admin-field-error">{errors.title}</p> : null}
+        </div>
 
-          return (
-            <div key={field.name} className={fieldClassName.trim()}>
-              <label htmlFor={`admin-${field.name}`} className="admin-field-label">
-                {field.label}
-                {field.required ? <span className="admin-required"> *</span> : null}
-              </label>
+        <div className="admin-field admin-field--full">
+          <label htmlFor="admin-description" className="admin-field-label">Short summary <span className="admin-required">*</span></label>
+          <textarea
+            id="admin-description"
+            className={`admin-input admin-textarea admin-summary-input ${errors.description ? "is-error" : ""}`}
+            value={values.description}
+            onChange={(event) => onFieldChange("description", event.target.value)}
+            placeholder="A short preview shown in the Campus Pulse feed"
+            rows={3}
+            maxLength={1200}
+          />
+          <p className="admin-field-help">Keep it to a few sentences. The full story goes in the editor below.</p>
+          {errors.description ? <p className="admin-field-error">{errors.description}</p> : null}
+        </div>
 
-              {field.multiline ? (
-                <textarea
-                  id={`admin-${field.name}`}
-                  className={`admin-input admin-textarea ${hasError ? "is-error" : ""}`}
-                  value={values[field.name]}
-                  placeholder={field.placeholder}
-                  rows={4}
-                  onChange={(event) => onFieldChange(field.name, event.target.value)}
-                  aria-invalid={hasError}
-                />
-              ) : (
-                <input
-                  id={`admin-${field.name}`}
-                  className={`admin-input ${hasError ? "is-error" : ""}`}
-                  type={field.type || "text"}
-                  value={values[field.name]}
-                  placeholder={field.placeholder}
-                  onChange={(event) => onFieldChange(field.name, event.target.value)}
-                  aria-invalid={hasError}
-                />
-              )}
+        <div className="admin-field admin-field--full">
+          <label className="admin-field-label">Cover image</label>
+          <div className="admin-cover-tools">
+            <input
+              className="admin-input"
+              aria-label="Cover image URL"
+              type="url"
+              value={values.imageUrl.startsWith("data:") ? "" : values.imageUrl}
+              onChange={(event) => onFieldChange("imageUrl", event.target.value)}
+              placeholder="Paste an image URL or upload a cover"
+            />
+              <input ref={coverImageInputRef} className="admin-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => handleImageUpload(event, "cover")} />
+            <button type="button" className="admin-tool-button" onClick={() => coverImageInputRef.current?.click()} disabled={isProcessingImage}>
+              {isProcessingImage ? "Optimizing…" : "Upload cover"}
+            </button>
+            {values.imageUrl ? <button type="button" className="admin-tool-button" onClick={() => onFieldChange("imageUrl", "")}>Remove</button> : null}
+          </div>
+          {values.imageUrl ? <img className="admin-cover-preview" src={values.imageUrl} alt="Cover preview" /> : null}
+          {errors.imageUrl ? <p className="admin-field-error">{errors.imageUrl}</p> : null}
+        </div>
 
-              <p className="admin-field-help">{field.helper}</p>
-              {hasError ? <p className="admin-field-error">{errors[field.name]}</p> : null}
+        <div className="admin-field admin-field--full admin-editor-field">
+          <div className="admin-editor-label-row">
+            <label htmlFor="admin-content" className="admin-field-label">Story body <span className="admin-required">*</span></label>
+            <span className="admin-editor-hint">Format text and place images in your story</span>
+          </div>
+          <div className="admin-editor-toolbar" role="toolbar" aria-label="Story formatting">
+            {FORMATTING_ACTIONS.map((action) => (
+              <button key={action.label} type="button" className="admin-tool-button" title={action.title} onClick={() => formatSelection(action)}>
+                {action.label}
+              </button>
+            ))}
+            <input ref={bodyImageInputRef} className="admin-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => handleImageUpload(event, "body")} />
+            <input className="admin-image-alt" value={imageAlt} onChange={(event) => setImageAlt(event.target.value)} placeholder="Alt text" aria-label="Image alternative text" />
+            <input className="admin-image-caption" value={imageCaption} onChange={(event) => setImageCaption(event.target.value)} placeholder="Caption (optional)" aria-label="Image caption" />
+            <select className="admin-image-select" value={imageWidth} onChange={(event) => setImageWidth(event.target.value)} aria-label="Image size">
+              <option value="50%">Small</option><option value="75%">Medium</option><option value="100%">Large</option>
+            </select>
+            <select className="admin-image-select" value={imageAlignment} onChange={(event) => setImageAlignment(event.target.value)} aria-label="Image alignment">
+              <option value="left">Left</option><option value="center">Center</option><option value="right">Right</option>
+            </select>
+            <button type="button" className="admin-tool-button admin-image-button" onClick={() => bodyImageInputRef.current?.click()} disabled={isProcessingImage}>
+              {isProcessingImage ? "Adding image…" : "＋ Image"}
+            </button>
+            <button type="button" className="admin-tool-button admin-preview-button" onClick={() => setIsPreviewing((value) => !value)}>
+              {isPreviewing ? "Edit" : "Preview"}
+            </button>
+          </div>
+          {isPreviewing ? (
+            <div className="admin-writing-preview">
+              {values.imageUrl ? <img src={values.imageUrl} alt="Post cover preview" /> : null}
+              <div className="admin-writing-preview-copy">
+                <p className="section-label">CAMPUS PULSE PREVIEW</p>
+                <h3>{values.title || "Your story title"}</h3>
+                {values.description ? <p className="admin-writing-preview-summary">{values.description}</p> : null}
+                <CampusPulseMarkdown content={values.content} />
+              </div>
             </div>
-          );
-        })}
+          ) : (
+            <textarea
+              ref={bodyRef}
+              id="admin-content"
+              className={`admin-input admin-textarea admin-editor ${errors.content ? "is-error" : ""}`}
+              value={values.content}
+              onChange={(event) => onFieldChange("content", event.target.value)}
+              placeholder={"Start your story…\n\nUse the toolbar to add headings, emphasis, quotes, lists, links, and images."}
+              rows={18}
+              maxLength={2.5 * 1024 * 1024}
+            />
+          )}
+          {errors.content ? <p className="admin-field-error">{errors.content}</p> : null}
+          {imageError ? <p className="admin-field-error">{imageError}</p> : null}
+          <p className="admin-field-help">Uploaded images are optimized automatically.</p>
+        </div>
+
+        <div className="admin-field">
+          <label htmlFor="admin-url" className="admin-field-label">Source link</label>
+          <input id="admin-url" className={`admin-input ${errors.url ? "is-error" : ""}`} type="url" value={values.url} onChange={(event) => onFieldChange("url", event.target.value)} placeholder="https://source.example/article" />
+          <p className="admin-field-help">Optional. The post gets its own Campus Pulse page.</p>
+          {errors.url ? <p className="admin-field-error">{errors.url}</p> : null}
+        </div>
+
+        <div className="admin-field">
+          <label htmlFor="admin-sourceName" className="admin-field-label">Author or source</label>
+          <input id="admin-sourceName" className="admin-input" value={values.sourceName} onChange={(event) => onFieldChange("sourceName", event.target.value)} placeholder="Campus Pulse" />
+        </div>
+
+        <div className="admin-field">
+          <label htmlFor="admin-publishedAt" className="admin-field-label">Publish date</label>
+          <input id="admin-publishedAt" className="admin-input" type="datetime-local" value={values.publishedAt} onChange={(event) => onFieldChange("publishedAt", event.target.value)} />
+          <p className="admin-field-help">Optional. Leave empty to publish now.</p>
+          {errors.publishedAt ? <p className="admin-field-error">{errors.publishedAt}</p> : null}
+        </div>
       </div>
 
       <div className="admin-form-actions">
-        <button type="submit" className="btn btn--green" disabled={isSubmitting}>
-          <span>{isSubmitting ? "Publishing..." : "Publish Campus Pulse"}</span>
+        <button type="submit" className="btn btn--green" disabled={isSubmitting || isProcessingImage}>
+          <span>{isSubmitting ? "Publishing…" : "Publish story"}</span>
         </button>
       </div>
     </form>

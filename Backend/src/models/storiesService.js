@@ -232,10 +232,12 @@ async function countStories(category = null) {
  * Delete a story that has no articles, in whichever backend holds it.
  * Called when publishing fails after the story row was already created.
  */
-async function deleteStoryIfEmpty(storyId) {
+async function deleteStoryIfEmpty(storyId, title = null) {
   if (!storyId) return false;
 
-  const removedLocally = fallbackStore.deleteStoryIfEmpty(storyId);
+  const removedLocally =
+    fallbackStore.deleteStoryIfEmpty(storyId) ||
+    (title ? fallbackStore.deleteStoryIfEmptyByTitle(title, "campus-pulse") : false);
 
   if (!(await isDatabaseReady())) return removedLocally;
 

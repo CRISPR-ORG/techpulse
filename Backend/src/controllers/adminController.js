@@ -112,23 +112,44 @@ async function publishAdminNews(req, res) {
   try {
     const title = normalizeText(req.body.title);
     const description = normalizeText(req.body.description);
-    const url = normalizeText(req.body.url);
+    const sourceUrl = normalizeOptionalText(req.body.url);
+    const content = normalizeText(req.body.content);
     const sourceName =
       normalizeOptionalText(req.body.sourceName) || "Campus Pulse Admin";
     const imageUrl = normalizeOptionalText(req.body.imageUrl);
-    const mainImage = normalizeOptionalText(req.body.mainImage) || imageUrl;
+    const mainImage = imageUrl;
     const publishedAtInput = normalizeOptionalText(req.body.publishedAt);
 
-    if (!title || !description || !url) {
+    if (!title || !description || !content) {
       return res.status(400).json({
-        error: "title, description and url are required",
+        error: "title, summary and content are required",
       });
     }
 
-    if (!isValidHttpUrl(url)) {
+    if (description.length > 1200) {
+      return res.status(400).json({ error: "summary must be 1200 characters or less" });
+    }
+
+    if (content.length > 2.5 * 1024 * 1024) {
+      return res.status(413).json({ error: "Post content exceeds the 2.5 MB limit" });
+    }
+
+    if (sourceUrl && !isValidHttpUrl(sourceUrl)) {
       return res
         .status(400)
-        .json({ error: "url must start with http:// or https://" });
+        .json({ error: "source URL must start with http:// or https://" });
+    }
+
+    if (
+      imageUrl &&
+      !isValidHttpUrl(imageUrl) &&
+      !/^data:image\/(?:webp|png|jpe?g|gif);base64,[a-z0-9+/=]+$/i.test(imageUrl)
+    ) {
+      return res.status(400).json({ error: "cover image must be an http(s) URL or image upload" });
+    }
+
+    if (imageUrl?.startsWith("data:") && imageUrl.length > 1.5 * 1024 * 1024) {
+      return res.status(413).json({ error: "Compressed cover image exceeds the 1.5 MB limit" });
     }
 
     let publishedAt = null;
@@ -142,14 +163,17 @@ async function publishAdminNews(req, res) {
       publishedAt = new Date(timestamp).toISOString();
     }
 
+    const storyMainImage = imageUrl?.startsWith("data:") ? null : mainImage;
     const storyId = await storiesService.getOrCreateStory(
       title,
       CAMPUS_PULSE_CATEGORY,
-      mainImage,
+      storyMainImage,
     );
     if (!storyId) {
       return res.status(500).json({ error: "Unable to create story" });
     }
+
+    const url = sourceUrl || `https://techpulse.local/campus-pulse/${storyId}`;
 
     const article = await adminService.createManualArticle(
       req.admin.adminId,
@@ -160,6 +184,7 @@ async function publishAdminNews(req, res) {
       sourceName,
       imageUrl,
       publishedAt,
+      content,
     );
 
     if (!article) {
@@ -197,9 +222,29 @@ async function getMyPublishedNews(req, res) {
       offset,
     );
 
-    return res.json(articles);
+    return res.json(articles.map(({ content, ...article }) => article));
   } catch (err) {
     return res.status(500).json({ error: "Server error" });
+  }
+}
+
+async function deleteMyPublishedNews(req, res) {
+  try {
+    const article = await adminService.deleteAdminArticle(
+      req.params.articleId,
+      req.admin.adminId,
+    );
+    if (!article) {
+      return res.status(404).json({ error: "Published post not found" });
+    }
+
+    await storiesService.deleteStoryIfEmpty(article.story_id, article.title);
+    await storiesService.updateStorySourcesCount(article.story_id);
+    await invalidateNewsCache(article.story_id, article.id || req.params.articleId);
+
+    return res.json({ message: "Published post deleted" });
+  } catch (err) {
+    return res.status(500).json({ error: "Unable to delete published post" });
   }
 }
 
@@ -238,4 +283,5 @@ module.exports = {
   getAdminMe,
   publishAdminNews,
   getMyPublishedNews,
+  deleteMyPublishedNews,
 };

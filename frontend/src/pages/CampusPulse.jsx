@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Clubs from './Clubs';
 import Feed from './Feed';
 import Fests from './Fests';
@@ -52,10 +53,11 @@ async function hydrateCampusPulseStories(stories = []) {
       const publishedAt = leadArticle?.published_at || story.created_at;
 
       return {
-        id: leadArticle?.id ? `${story.id}-${leadArticle.id}` : String(story.id),
+        id: String(story.id),
+        storyId: story.id,
         type: 'ANNOUNCEMENT',
         title: leadArticle?.title || story.title || 'Campus pulse update',
-        detail: leadArticle?.description || 'Open source link to read the full update.',
+        detail: leadArticle?.description || 'Open this story to read the full post.',
         source: leadArticle?.source_name || 'Campus Pulse Admin',
         url: leadArticle?.url || '#',
         image: leadArticle?.image_url || story.main_image || '',
@@ -123,7 +125,7 @@ export function CampusPulseContent({ defaultTab = 'newsletter' } = {}) {
             className={`cp-toggle-btn ${tab === 'newsletter' ? 'active' : ''}`}
             onClick={() => setTab('newsletter')}
           >
-            // NEWSLETTER
+            // STORIES
           </button>
           <button
             type="button"
@@ -156,7 +158,7 @@ export function CampusPulseContent({ defaultTab = 'newsletter' } = {}) {
 
         <div className="cp-hint">
           <span className="pulse-dot" />
-          <span className="cp-hint-text">newsletter, fests, clubs, and live campus chatter</span>
+          <span className="cp-hint-text">campus stories, events, clubs, and live updates</span>
         </div>
       </div>
 
@@ -187,38 +189,30 @@ export function CampusPulseContent({ defaultTab = 'newsletter' } = {}) {
                     </span>
                     <span className="tag tag--blue">PUBLISHED</span>
                   </div>
-                  <h3 className="cp-title">{item.title}</h3>
+                  <h3 className="cp-title">
+                    <Link to={`/campus-pulse/${item.storyId}`}>{item.title}</Link>
+                  </h3>
                   <p className="cp-detail">{item.detail}</p>
 
                   {item.image ? (
-                    item.url !== '#' ? (
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="cp-image-link"
-                      >
+                    (
+                      <Link to={`/campus-pulse/${item.storyId}`} className="cp-image-link">
                         <img
                           src={item.image}
                           alt={item.title}
                           className="cp-image"
                           loading="lazy"
+                          onError={(event) => { event.currentTarget.hidden = true; }}
                         />
-                      </a>
-                    ) : (
-                      <div className="cp-image-link">
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          className="cp-image"
-                          loading="lazy"
-                        />
-                      </div>
+                      </Link>
                     )
                   ) : null}
 
                   <div className="cp-footer">
                     <span className="cp-source">{item.source}</span>
+                    <Link to={`/campus-pulse/${item.storyId}`} className="cp-open-link">
+                      READ STORY
+                    </Link>
                     {item.url !== '#' ? (
                       <a href={item.url} target="_blank" rel="noreferrer" className="cp-open-link">
                         OPEN SOURCE
@@ -252,12 +246,12 @@ export default function CampusPulse() {
     <div className="page-enter page-content">
       <div className="container">
         <div className="page-header">
-          <p className="section-label">02 //</p>
+          <p className="section-label">CAMPUS PULSE</p>
           <h1 className="section-title">
-            campus <span className="highlight">pulse</span> — monthly newsletter
+            Campus Pulse <span className="highlight">stories.</span>
           </h1>
           <p className="page-desc">
-            College updates, recent events, notices, wins, and what’s next — curated so you don’t miss the real stuff happening on campus.
+            In-depth campus news, student stories, events, and updates — all in one place.
           </p>
         </div>
 

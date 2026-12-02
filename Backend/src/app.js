@@ -64,7 +64,7 @@ function buildCorsOptions() {
 }
 
 app.use(cors(buildCorsOptions()));
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "6mb" }));
 
 app.use("/api", apiRoutes);
 

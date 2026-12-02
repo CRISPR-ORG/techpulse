@@ -287,6 +287,22 @@ class FallbackStore {
     return true;
   }
 
+  deleteStoryIfEmptyByTitle(title, category) {
+    const story = Array.from(this.stories.values()).find(
+      (item) => item.title === title && item.category === category,
+    );
+    if (!story) return false;
+
+    for (const article of this.articles.values()) {
+      if (article.story_id === story.id || article.title === title) return false;
+    }
+
+    this.stories.delete(story.id);
+    this.clicks = this.clicks.filter((click) => click.story_id !== story.id);
+    this.schedulePersist();
+    return true;
+  }
+
   updateStorySourcesCount(storyId) {
     const story = this.stories.get(storyId);
     if (!story) return false;
@@ -330,6 +346,7 @@ class FallbackStore {
       story_id: storyId,
       title: String(article.title || "").trim(),
       description: article.description?.trim() || null,
+      content: article.content || null,
       url,
       source_name: String(article.source_name || "Unknown").trim(),
       image_url: article.image_url || null,
@@ -370,6 +387,20 @@ class FallbackStore {
       .filter((article) => article.published_by_admin_id === adminId)
       .sort((a, b) => new Date(b.published_at) - new Date(a.published_at))
       .slice(offset, offset + limit);
+  }
+
+  deleteAdminArticle(articleId, adminId, articleUrl = null) {
+    let article = this.articles.get(articleId);
+    if (!article && articleUrl) {
+      article = Array.from(this.articles.values()).find(
+        (item) => item.url === articleUrl,
+      );
+    }
+    if (!article || article.published_by_admin_id !== adminId) return null;
+
+    this.articles.delete(article.id);
+    this.schedulePersist();
+    return article;
   }
 
   getArticleById(articleId) {
