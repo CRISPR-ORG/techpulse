@@ -63,6 +63,7 @@
   font-size: 0.78rem;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
+.admin-select { cursor: pointer; }
 
 .admin-input::placeholder,
 .admin-textarea::placeholder {
@@ -285,6 +286,7 @@
 .admin-published-item { border-radius: 6px; }
 .admin-published-item { display: grid; min-width: 0; gap: 11px; align-content: start; padding: 14px; border-color: var(--border-primary); background: var(--bg-secondary); }
 .admin-published-top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.admin-published-labels { display: flex; flex-wrap: wrap; gap: 6px; }
 .admin-published-time { text-align: right; white-space: nowrap; }
 .admin-published-title { min-height: 2.7em; overflow-wrap: anywhere; }
 .admin-published-desc { display: -webkit-box; min-height: 3.4em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }

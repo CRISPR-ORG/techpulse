@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { newsApi } from "../services/apiClient";
 import "./CampusPulse.css";
 
@@ -128,6 +128,9 @@ function formatDate(value) {
 
 export default function CampusPulseArticle() {
   const { storyId } = useParams();
+  const location = useLocation();
+  const returnTo = location.state?.from || "/campus-pulse";
+  const returnLabel = returnTo === "/fests" ? "Fests" : returnTo === "/clubs" ? "Clubs" : "Campus Pulse";
   const [loadedPost, setLoadedPost] = useState({ storyId: null, article: null, status: "loading" });
 
   useEffect(() => {
@@ -151,7 +154,7 @@ export default function CampusPulseArticle() {
   return (
     <main className="cp-article-page page-enter">
       <div className="cp-article-shell">
-        <Link to="/campus-pulse" className="cp-back-link">← Campus Pulse</Link>
+        <Link to={returnTo} className="cp-back-link">← {returnLabel}</Link>
         {status === "loading" ? <div className="cp-article-message">Loading story…</div> : null}
         {status === "error" || status === "missing" ? (
           <div className="cp-article-message">
@@ -162,7 +165,7 @@ export default function CampusPulseArticle() {
         {article ? (
           <article className="cp-article">
             <header className="cp-article-header">
-              <p className="section-label">CAMPUS PULSE · {formatDate(article.published_at)}</p>
+              <p className="section-label">CAMPUS NEWS · {formatDate(article.published_at)}</p>
               <h1>{article.title}</h1>
               {article.description ? <p className="cp-article-summary">{article.description}</p> : null}
               <div className="cp-article-byline">By {article.source_name || "Campus Pulse"}</div>

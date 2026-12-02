@@ -5,6 +5,7 @@ const { JWT_SECRET } = require("../middleware/adminAuth");
 const { runDailyDigest } = require("../jobs/dailyDigest");
 
 const CAMPUS_PULSE_CATEGORY = "campus-pulse";
+const ADMIN_POST_CATEGORIES = new Set([CAMPUS_PULSE_CATEGORY, "fests", "clubs"]);
 
 function toPositiveInt(value, fallback) {
   const parsed = Number.parseInt(value, 10);
@@ -112,6 +113,7 @@ async function publishAdminNews(req, res) {
   try {
     const title = normalizeText(req.body.title);
     const description = normalizeText(req.body.description);
+    const category = normalizeText(req.body.category || CAMPUS_PULSE_CATEGORY).toLowerCase();
     const sourceUrl = normalizeOptionalText(req.body.url);
     const content = normalizeText(req.body.content);
     const sourceName =
@@ -124,6 +126,10 @@ async function publishAdminNews(req, res) {
       return res.status(400).json({
         error: "title, summary and content are required",
       });
+    }
+
+    if (!ADMIN_POST_CATEGORIES.has(category)) {
+      return res.status(400).json({ error: "category must be campus-pulse, fests, or clubs" });
     }
 
     if (description.length > 1200) {
@@ -166,7 +172,7 @@ async function publishAdminNews(req, res) {
     const storyMainImage = imageUrl?.startsWith("data:") ? null : mainImage;
     const storyId = await storiesService.getOrCreateStory(
       title,
-      CAMPUS_PULSE_CATEGORY,
+      category,
       storyMainImage,
     );
     if (!storyId) {
@@ -185,12 +191,13 @@ async function publishAdminNews(req, res) {
       imageUrl,
       publishedAt,
       content,
+      category,
     );
 
     if (!article) {
       // The story row was created before the article, so drop it again —
       // otherwise a rejected publish leaves an empty entry in Campus Pulse.
-      await storiesService.deleteStoryIfEmpty(storyId);
+      await storiesService.deleteStoryIfEmpty(storyId, title, category);
 
       return res
         .status(409)
@@ -202,7 +209,7 @@ async function publishAdminNews(req, res) {
 
     return res.status(201).json({
       message: "News published successfully",
-      category: CAMPUS_PULSE_CATEGORY,
+      category,
       storyId,
       article,
     });
@@ -238,7 +245,11 @@ async function deleteMyPublishedNews(req, res) {
       return res.status(404).json({ error: "Published post not found" });
     }
 
-    await storiesService.deleteStoryIfEmpty(article.story_id, article.title);
+    await storiesService.deleteStoryIfEmpty(
+      article.story_id,
+      article.title,
+      article.category || CAMPUS_PULSE_CATEGORY,
+    );
     await storiesService.updateStorySourcesCount(article.story_id);
     await invalidateNewsCache(article.story_id, article.id || req.params.articleId);
 

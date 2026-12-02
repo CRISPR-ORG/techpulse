@@ -13,6 +13,7 @@ const INITIAL_LOGIN = {
 };
 
 const INITIAL_PUBLISH_VALUES = {
+  category: "campus-pulse",
   title: "",
   description: "",
   content: "",
@@ -54,6 +55,9 @@ function formatPublishedTime(value) {
 
 function validatePublishForm(values) {
   const errors = {};
+  if (!["campus-pulse", "fests", "clubs"].includes(values.category)) {
+    errors.category = "Choose where this post should appear.";
+  }
   const title = values.title.trim();
   const description = values.description.trim();
   const url = values.url.trim();
@@ -282,6 +286,7 @@ export default function Admin() {
     }
 
     const payload = {
+      category: publishValues.category,
       title: publishValues.title.trim(),
       description: publishValues.description.trim(),
       content: publishValues.content.trim(),
@@ -300,7 +305,7 @@ export default function Admin() {
       await adminApi.publishNews(token, payload);
       setPublishStatus({
         tone: "success",
-        text: "Campus Pulse entry published successfully.",
+        text: "Post published successfully.",
       });
       setPublishValues((prev) => ({
         ...prev,
@@ -462,7 +467,10 @@ export default function Admin() {
                   {publishedNews.map((entry, index) => (
                     <article key={entry.id || `${entry.url}-${index}`} className="admin-published-item">
                       <div className="admin-published-top">
-                        <span className="tag tag--green">PUBLISHED</span>
+                        <div className="admin-published-labels">
+                          <span className="tag tag--green">{(entry.category || "campus-pulse").replace("-", " ").toUpperCase()}</span>
+                          <span className="tag tag--dim">PUBLISHED</span>
+                        </div>
                         <span className="admin-published-time">
                           {formatPublishedTime(entry.published_at)}
                         </span>

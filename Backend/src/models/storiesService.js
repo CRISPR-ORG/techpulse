@@ -5,7 +5,9 @@ const { isTechArticle } = require("../services/utils/techFilter");
 
 function isTechStory(story) {
   if (!story) return false;
-  if (String(story.category || "").toLowerCase() === "campus-pulse") {
+  const category = String(story.category || "").toLowerCase();
+  if (["fests", "clubs"].includes(category)) return false;
+  if (category === "campus-pulse") {
     return true;
   }
   return isTechArticle(story);
@@ -144,7 +146,7 @@ const MAX_STORY_SCAN = 1000;
 function categoryClause(category, paramIndex) {
   return category
     ? { sql: `category = $${paramIndex}`, params: [category] }
-    : { sql: `category <> 'campus-pulse'`, params: [] };
+    : { sql: `category NOT IN ('campus-pulse', 'fests', 'clubs')`, params: [] };
 }
 
 /**
@@ -232,12 +234,12 @@ async function countStories(category = null) {
  * Delete a story that has no articles, in whichever backend holds it.
  * Called when publishing fails after the story row was already created.
  */
-async function deleteStoryIfEmpty(storyId, title = null) {
+async function deleteStoryIfEmpty(storyId, title = null, category = "campus-pulse") {
   if (!storyId) return false;
 
   const removedLocally =
     fallbackStore.deleteStoryIfEmpty(storyId) ||
-    (title ? fallbackStore.deleteStoryIfEmptyByTitle(title, "campus-pulse") : false);
+    (title ? fallbackStore.deleteStoryIfEmptyByTitle(title, category) : false);
 
   if (!(await isDatabaseReady())) return removedLocally;
 

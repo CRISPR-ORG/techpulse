@@ -1,34 +1,19 @@
+import CampusPulseCategoryFeed from "./CampusPulseCategoryFeed";
 import "./Clubs.css";
 
 export default function Clubs({ embedded = false, showHeader = true } = {}) {
   const content = (
     <div className="container">
-      {showHeader && (
+      {showHeader ? (
         <div className="page-header">
           <p className="section-label">STUDENT CLUBS</p>
-          <h1 className="section-title">
-            club <span className="highlight">dispatch</span> — what's cooking
-          </h1>
-          <p className="page-desc">
-            The engine room of campus tech. Clubs building, breaking, and
-            shipping — every single week.
-          </p>
+          <h1 className="section-title">Club <span className="highlight">stories.</span></h1>
+          <p className="page-desc">News, events, and updates from student clubs.</p>
         </div>
-      )}
-
-      <div className="clubs-grid">
-        <div className="card club-card">
-          <h2 className="club-name">No live club data available</h2>
-          <p className="club-description">
-            This section is ready but currently has no backend endpoint
-            connected. It will display live club data once available.
-          </p>
-        </div>
-      </div>
+      ) : null}
+      <CampusPulseCategoryFeed category="clubs" emptyMessage="No club posts have been published yet." />
     </div>
   );
 
-  if (embedded) return content;
-
-  return <div className="page-enter page-content">{content}</div>;
+  return embedded ? content : <div className="page-enter page-content">{content}</div>;
 }

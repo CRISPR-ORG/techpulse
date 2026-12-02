@@ -204,11 +204,13 @@ async function createManualArticle(
   imageUrl = null,
   publishedAt = null,
   content = null,
+  category = "campus-pulse",
 ) {
   const articleInput = {
     title,
     description,
     content,
+    category,
     url,
     source_name: sourceName,
     image_url: imageUrl,
@@ -298,11 +300,13 @@ async function getAdminPublishedArticles(adminId, limit = 20, offset = 0) {
 
   try {
     const data = await rows(
-      `SELECT id, story_id, title, description, url, source_name, image_url,
-              published_by_admin_id, published_at, created_at
-         FROM articles
-        WHERE published_by_admin_id = $1
-        ORDER BY published_at DESC
+      `SELECT a.id, a.story_id, a.title, a.description, a.url, a.source_name,
+              a.image_url, a.published_by_admin_id, a.published_at, a.created_at,
+              s.category
+         FROM articles AS a
+         LEFT JOIN stories AS s ON s.id = a.story_id
+        WHERE a.published_by_admin_id = $1
+        ORDER BY a.published_at DESC
         LIMIT $2 OFFSET $3`,
       [adminId, limit, offset],
     );
@@ -321,9 +325,12 @@ async function deleteAdminArticle(articleId, adminId) {
   let deleted = null;
   if (isUuid(adminId) && (await isDatabaseReady())) {
     deleted = await one(
-      `DELETE FROM articles
-        WHERE id = $1 AND published_by_admin_id = $2
-        RETURNING id, story_id, url, title`,
+      `DELETE FROM articles AS a
+         USING stories AS s
+        WHERE a.id = $1
+          AND a.published_by_admin_id = $2
+          AND s.id = a.story_id
+        RETURNING a.id, a.story_id, a.url, a.title, s.category`,
       [articleId, adminId],
     );
   }

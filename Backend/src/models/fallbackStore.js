@@ -238,7 +238,7 @@ class FallbackStore {
       const cat = String(category).toLowerCase();
       list = list.filter((s) => s.category === cat);
     } else {
-      list = list.filter((s) => s.category !== "campus-pulse");
+      list = list.filter((s) => !["campus-pulse", "fests", "clubs"].includes(s.category));
     }
 
     list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
@@ -287,7 +287,7 @@ class FallbackStore {
     return true;
   }
 
-  deleteStoryIfEmptyByTitle(title, category) {
+  deleteStoryIfEmptyByTitle(title, category = "campus-pulse") {
     const story = Array.from(this.stories.values()).find(
       (item) => item.title === title && item.category === category,
     );
@@ -347,6 +347,7 @@ class FallbackStore {
       title: String(article.title || "").trim(),
       description: article.description?.trim() || null,
       content: article.content || null,
+      category: article.category || this.stories.get(storyId)?.category || null,
       url,
       source_name: String(article.source_name || "Unknown").trim(),
       image_url: article.image_url || null,
@@ -398,9 +399,14 @@ class FallbackStore {
     }
     if (!article || article.published_by_admin_id !== adminId) return null;
 
+    const linkedStory = this.stories.get(article.story_id) ||
+      Array.from(this.stories.values()).find(
+        (item) => item.title === article.title,
+      );
+
     this.articles.delete(article.id);
     this.schedulePersist();
-    return article;
+    return { ...article, category: article.category || linkedStory?.category || "campus-pulse" };
   }
 
   getArticleById(articleId) {

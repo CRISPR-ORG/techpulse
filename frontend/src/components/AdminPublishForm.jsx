@@ -143,6 +143,22 @@ export default function AdminPublishForm({
 
       <div className="admin-form-grid">
         <div className="admin-field admin-field--full">
+          <label htmlFor="admin-category" className="admin-field-label">Publish to <span className="admin-required">*</span></label>
+          <select
+            id="admin-category"
+            className={`admin-input admin-select ${errors.category ? "is-error" : ""}`}
+            value={values.category}
+            onChange={(event) => onFieldChange("category", event.target.value)}
+          >
+            <option value="campus-pulse">Campus Pulse</option>
+            <option value="fests">Fests</option>
+            <option value="clubs">Clubs</option>
+          </select>
+          <p className="admin-field-help">This decides which section will list the post.</p>
+          {errors.category ? <p className="admin-field-error">{errors.category}</p> : null}
+        </div>
+
+        <div className="admin-field admin-field--full">
           <label htmlFor="admin-title" className="admin-field-label">Story title <span className="admin-required">*</span></label>
           <input
             id="admin-title"
@@ -222,7 +238,7 @@ export default function AdminPublishForm({
             <div className="admin-writing-preview">
               {values.imageUrl ? <img src={values.imageUrl} alt="Post cover preview" /> : null}
               <div className="admin-writing-preview-copy">
-                <p className="section-label">CAMPUS PULSE PREVIEW</p>
+                <p className="section-label">{values.category.replace("-", " ").toUpperCase()} PREVIEW</p>
                 <h3>{values.title || "Your story title"}</h3>
                 {values.description ? <p className="admin-writing-preview-summary">{values.description}</p> : null}
                 <CampusPulseMarkdown content={values.content} />
