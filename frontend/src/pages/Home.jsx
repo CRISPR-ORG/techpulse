@@ -56,11 +56,11 @@ function DigestSubscribe() {
           text="continue_with"
         />
         {status === "loading" && (
-          <span className="subscribe-pending">// SUBSCRIBING...</span>
+          <span className="subscribe-pending">Subscribing…</span>
         )}
       </div>
       <p className="subscribe-fineprint">
-        We only use your Google account to confirm your email address.
+        We only use your Google account to verify your email address.
       </p>
       {message && (
         <p className={`subscribe-message subscribe-message--${status}`}>
@@ -110,31 +110,87 @@ export default function Home() {
 
   return (
     <div className="page-enter">
-      <section className="home-intro">
-        <div className="container">
-          <h1>Your daily briefing on what matters in tech.</h1>
-          <p>
-            TechPulse brings together essential technology news, campus updates,
-            and opportunities in one clear, thoughtful read.
+      {/* ── HERO + BENTO OVERVIEW ── */}
+      <section className="home-hero">
+        <div className="home-hero-bg" aria-hidden="true" />
+        <div className="home-hero-spotlight" aria-hidden="true" />
+        <div className="container home-hero-inner">
+          <h1 className="home-hero-title">
+            What matters in tech,{" "}
+            <span className="home-hero-highlight">distilled daily.</span>
+          </h1>
+
+          <p className="home-hero-lead">
+            TechPulse brings together ranked industry news, engineering roles,
+            open-source issues, and campus updates in one calm, fast read.
           </p>
+
+          <div className="home-hero-actions">
+            <Link to="/news" className="btn btn--green">
+              <span>Read today&rsquo;s stories</span>
+              <span className="btn-arrow" aria-hidden="true">→</span>
+            </Link>
+            <a href="#subscribe" className="btn btn--ghost">
+              <span>Get the 7 AM email</span>
+            </a>
+          </div>
+
+          <div className="home-bento">
+            <Link to="/news" className="bento-card bento-card--wide">
+              <div className="bento-meta">
+                <span className="bento-kicker">01 / News Feed</span>
+                <span className="bento-arrow" aria-hidden="true">↗</span>
+              </div>
+              <h2>Ranked tech coverage without the noise</h2>
+              <p>
+                Deduplicated headlines from 60+ engineering blogs, research labs,
+                and tech publications.
+              </p>
+            </Link>
+
+            <Link to="/opportunities" className="bento-card">
+              <div className="bento-meta">
+                <span className="bento-kicker">02 / Jobs</span>
+                <span className="bento-arrow" aria-hidden="true">↗</span>
+              </div>
+              <h2>Engineering opportunities</h2>
+              <p>
+                Curated internships and remote software roles updated daily.
+              </p>
+            </Link>
+
+            <Link to="/opensource" className="bento-card">
+              <div className="bento-meta">
+                <span className="bento-kicker">03 / GitHub</span>
+                <span className="bento-arrow" aria-hidden="true">↗</span>
+              </div>
+              <h2>Open-source picks</h2>
+              <p>
+                Unassigned good-first-issues and active repositories to ship to.
+              </p>
+            </Link>
+          </div>
         </div>
       </section>
 
       {/* ── DAILY DIGEST SUBSCRIBE ── */}
       <section className="section subscribe-section" id="subscribe">
         <div className="container">
-          <div className="subscribe-card card">
+          <div className="subscribe-card">
             <div className="subscribe-copy">
-              <p className="section-label">THE DAILY EMAIL</p>
+              <p className="section-label">The Daily Email</p>
               <h2 className="section-title subscribe-title">
-                The important tech stories. Every morning.
+                The important tech stories.{" "}
+                <span className="highlight">Every morning.</span>
               </h2>
               <p className="subscribe-desc">
-                A concise edit of the day's top stories, delivered at 7:00 AM.
-                Sign in with Google to subscribe. Open to everyone.
+                A concise edit of the day&rsquo;s top 25 stories, delivered at
+                7:00 AM. Sign in with Google to subscribe—no passwords, no spam.
               </p>
             </div>
-            <DigestSubscribe />
+            <div className="subscribe-panel">
+              <DigestSubscribe />
+            </div>
           </div>
         </div>
       </section>
@@ -142,13 +198,21 @@ export default function Home() {
       {/* ── LATEST NEWS PREVIEW ── */}
       <section className="section" id="news-preview">
         <div className="container">
-          <p className="section-label">THE LATEST</p>
-          <h2 className="section-title">
-            Worth your <span className="highlight">attention.</span>
-          </h2>
-          <div className="grid-3">
+          <div className="preview-header">
+            <div>
+              <p className="section-label">The Latest</p>
+              <h2 className="section-title preview-title">
+                Worth your <span className="highlight">attention.</span>
+              </h2>
+            </div>
+            <Link to="/news" className="preview-all-link">
+              All stories →
+            </Link>
+          </div>
+
+          <div className="home-stories-grid">
             {previewNews.map((news) => (
-              <div key={news.id} className="card news-card">
+              <article key={news.id} className="card news-card">
                 <div className="news-card-header">
                   <span
                     className={`tag tag--${news.tag === "BREAKING" || news.tag === "CRITICAL" ? "red" : news.tag === "TRENDING" ? "yellow" : "dim"}`}
@@ -179,21 +243,17 @@ export default function Home() {
                   <span className="news-source">{news.source}</span>
                   <span className="news-time">{news.time}</span>
                 </div>
-              </div>
+              </article>
             ))}
+
             {previewNews.length === 0 && (
-              <div className="card news-card">
+              <div className="card news-card news-card--empty">
                 <h3 className="news-card-title">Loading stories…</h3>
                 <p className="news-card-desc">
                   The latest headlines will appear here shortly.
                 </p>
               </div>
             )}
-          </div>
-          <div className="section-cta">
-            <Link to="/news" className="btn btn--green">
-              <span>All stories →</span>
-            </Link>
           </div>
         </div>
       </section>

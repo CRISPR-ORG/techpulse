@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -6,6 +6,8 @@ import {
   Navigate,
   useLocation,
 } from "react-router-dom";
+import Lenis from "lenis";
+import "lenis/dist/lenis.css";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
@@ -21,12 +23,16 @@ import Admin from "./pages/Admin";
 import Styleguide from "./pages/Styleguide";
 import Developers from "./pages/Developers";
 
-function ScrollToTop() {
+function ScrollToTop({ lenisRef }) {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
     if (!hash) {
-      window.scrollTo(0, 0);
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo(0, 0);
+      }
       return undefined;
     }
 
@@ -34,23 +40,60 @@ function ScrollToTop() {
       const target = document.getElementById(hash.slice(1));
 
       if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (lenisRef.current) {
+          lenisRef.current.scrollTo(target, { offset: -80 });
+        } else {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
         return;
       }
 
-      window.scrollTo(0, 0);
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo(0, 0);
+      }
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [pathname, hash]);
+  }, [pathname, hash, lenisRef]);
 
   return null;
 }
 
 function AppContent() {
+  const lenisRef = useRef(null);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reducedMotion) return undefined;
+
+    const lenis = new Lenis({
+      duration: 1.05,
+      smoothWheel: true,
+      anchors: { offset: -80 },
+    });
+    lenisRef.current = lenis;
+
+    let rafId = 0;
+    function raf(time) {
+      lenis.raf(time);
+      rafId = window.requestAnimationFrame(raf);
+    }
+    rafId = window.requestAnimationFrame(raf);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
   return (
     <div className="app-content">
-      <ScrollToTop />
+      <ScrollToTop lenisRef={lenisRef} />
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />

@@ -3,8 +3,8 @@ import { openSourceApi } from "../services/apiClient";
 import "./OpenSource.css";
 
 const VIEWS = [
-  { key: "issues", label: "// GOOD FIRST ISSUES" },
-  { key: "repos", label: "// TRENDING REPOS" },
+  { key: "issues", label: "Good first issues" },
+  { key: "repos", label: "Trending repos" },
 ];
 
 function formatCount(value) {
@@ -157,14 +157,12 @@ export default function OpenSource() {
 
                   <div className="os-labels">
                     {(item.labels || []).map((label) => (
-                      <span
-                        key={label.id}
-                        className="tag tag--dim os-label"
-                        style={{
-                          color: labelColor(label.color),
-                          borderColor: labelColor(label.color),
-                        }}
-                      >
+                      <span key={label.id} className="tag os-label">
+                        <span
+                          className="os-label-dot"
+                          style={{ backgroundColor: labelColor(label.color) }}
+                          aria-hidden="true"
+                        />
                         {label.name}
                       </span>
                     ))}
@@ -179,9 +177,9 @@ export default function OpenSource() {
                     href={item.html_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="btn btn--green os-card-cta"
+                    className="btn btn--ghost os-card-cta"
                   >
-                    <span>// VIEW ISSUE</span>
+                    <span>View issue →</span>
                   </a>
                 </article>
               ))}
@@ -226,9 +224,9 @@ export default function OpenSource() {
                   href={repo.html_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="btn btn--green os-card-cta"
+                  className="btn btn--ghost os-card-cta"
                 >
-                  <span>// OPEN REPO</span>
+                  <span>Open repo →</span>
                 </a>
               </article>
             ))}

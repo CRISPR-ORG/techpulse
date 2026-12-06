@@ -327,7 +327,7 @@ export default function News() {
                             newsApi.trackStoryClick(news.id);
                           }}
                         >
-                          {"READ ->"}
+                          {"Read →"}
                         </a>
                       </div>
                     </article>
@@ -353,10 +353,10 @@ export default function News() {
                         }}
                       >
                         {loadingMore
-                          ? `LOADING MORE... (${techNews.length}${totalStories ? `/${totalStories}` : ""} scanned)`
+                          ? `Loading more… (${techNews.length}${totalStories ? `/${totalStories}` : ""} scanned)`
                           : activeFilter === "ALL"
-                            ? `LOAD MORE STORIES (${techNews.length}${totalStories ? `/${totalStories}` : ""}) ->`
-                            : `LOAD MORE ${activeFilter} STORIES (${filteredNews.length} of ${techNews.length}${totalStories ? `/${totalStories}` : ""} scanned) ->`}
+                            ? `Load more stories (${techNews.length}${totalStories ? `/${totalStories}` : ""}) →`
+                            : `Load more ${activeFilter} stories (${filteredNews.length} of ${techNews.length}${totalStories ? `/${totalStories}` : ""} scanned) →`}
                       </button>
                     </div>
                   </>

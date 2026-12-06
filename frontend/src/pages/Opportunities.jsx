@@ -145,7 +145,7 @@ export default function Opportunities() {
                   className="opp-row"
                   style={{ animationDelay: `${index * 0.1}s` }}
                 >
-                  <span className="opp-id">{opp.id}</span>
+                  <span className="opp-id" title={opp.id}>{opp.id}</span>
                   <div className="opp-role-info">
                     <h3 className="opp-role">{opp.role}</h3>
                     <div className="opp-tags">
@@ -183,7 +183,7 @@ export default function Opportunities() {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    {"APPLY ->"}
+                    {"Apply →"}
                   </a>
                 </div>
               ))}
@@ -205,7 +205,7 @@ export default function Opportunities() {
                   cursor: "pointer",
                 }}
               >
-                {loadingMore ? "LOADING MORE..." : "LOAD MORE JOBS ->"}
+                {loadingMore ? "Loading more…" : "Load more jobs →"}
               </button>
             </div>
           )}
@@ -220,7 +220,7 @@ export default function Opportunities() {
                   style={{ animationDelay: `${index * 0.1}s` }}
                 >
                   <div className="opp-card-header">
-                    <span className="opp-id">{opp.id}</span>
+                    <span className="opp-id" title={opp.id}>{opp.id}</span>
                     <div className="opp-card-tags">
                       <span
                         className={`tag tag--${opp.type === "INTERNSHIP" ? "green" : opp.type === "FULL-TIME" ? "blue" : "purple"}`}
@@ -254,11 +254,11 @@ export default function Opportunities() {
                   </div>
                   <a
                     href={opp.applyUrl}
-                    className="btn btn--green opp-card-apply"
+                    className="btn btn--ghost opp-card-apply"
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <span>// APPLY</span>
+                    <span>Apply →</span>
                   </a>
                 </div>
               ))}
@@ -270,12 +270,12 @@ export default function Opportunities() {
               >
                 <button
                   type="button"
-                  className="btn btn--green opp-card-apply"
+                  className="btn btn--ghost opp-card-apply"
                   onClick={handleLoadMore}
                   disabled={loadingMore}
                 >
                   <span>
-                    {loadingMore ? "// LOADING..." : "// LOAD MORE JOBS"}
+                    {loadingMore ? "Loading…" : "Load more jobs →"}
                   </span>
                 </button>
               </div>

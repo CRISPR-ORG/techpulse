@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * "Sign in with Google" button, rendered by Google Identity Services.
@@ -34,6 +34,10 @@ function loadGoogleIdentity() {
   return gsiPromise;
 }
 
+function getCurrentTheme() {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
 export default function GoogleSignInButton({
   clientId,
   onCredential,
@@ -42,6 +46,7 @@ export default function GoogleSignInButton({
   width = 260,
 }) {
   const containerRef = useRef(null);
+  const [siteTheme, setSiteTheme] = useState(getCurrentTheme);
   // Kept in refs so a new callback identity doesn't re-initialize GSI.
   const onCredentialRef = useRef(onCredential);
   const onErrorRef = useRef(onError);
@@ -50,6 +55,17 @@ export default function GoogleSignInButton({
     onCredentialRef.current = onCredential;
     onErrorRef.current = onError;
   });
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setSiteTheme(getCurrentTheme());
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!clientId) return undefined;
@@ -78,11 +94,12 @@ export default function GoogleSignInButton({
             },
           });
 
+          containerRef.current.innerHTML = "";
           window.google.accounts.id.renderButton(containerRef.current, {
             type: "standard",
-            theme: "filled_black",
+            theme: siteTheme === "dark" ? "filled_black" : "outline",
             size: "large",
-            shape: "rectangular",
+            shape: "pill",
             text,
             logo_alignment: "left",
             width,
@@ -106,7 +123,7 @@ export default function GoogleSignInButton({
     return () => {
       cancelled = true;
     };
-  }, [clientId, text, width]);
+  }, [clientId, text, width, siteTheme]);
 
   return <div className="google-signin" ref={containerRef} />;
 }

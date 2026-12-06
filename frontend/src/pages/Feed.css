@@ -1,11 +1,11 @@
 /* ═══════════════════════════════════════════════════════════
-   FEED PAGE — X / Social
+   FEED PAGE — Social
    ═══════════════════════════════════════════════════════════ */
 
 .feed-layout {
   display: grid;
   grid-template-columns: 1fr 320px;
-  gap: var(--space-2xl);
+  gap: var(--space-xl);
   align-items: start;
 }
 
@@ -15,19 +15,21 @@
   gap: var(--space-md);
 }
 
-/* ── Tweet Cards ── */
 .tweet-card {
   background: var(--bg-card);
   border: 1px solid var(--border-primary);
-  border-radius: var(--radius-lg);
-  padding: var(--space-xl);
-  transition: all var(--transition-base);
-  animation: fadeInUp 0.5s ease backwards;
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
+  animation: fadeInUp 0.35s ease backwards;
 }
 
 .tweet-card:hover {
   border-color: var(--border-hover);
-  background: var(--bg-card-hover);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .tweet-header {
@@ -41,8 +43,8 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-primary);
+  background: var(--green-soft);
+  border: 1px solid var(--border-green);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -52,7 +54,7 @@
 .avatar-letter {
   font-family: var(--font-mono);
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--green);
 }
 
@@ -63,14 +65,15 @@
 }
 
 .tweet-handle {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
   font-weight: 600;
   color: var(--text-heading);
 }
 
 .tweet-time {
-  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
   color: var(--text-dim);
 }
 
@@ -80,10 +83,10 @@
 }
 
 .tweet-content {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--text-primary);
-  line-height: 1.7;
-  margin-bottom: var(--space-lg);
+  line-height: 1.65;
+  margin-bottom: var(--space-md);
   white-space: pre-wrap;
 }
 
@@ -102,7 +105,7 @@
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-dim);
   transition: color var(--transition-fast);
 }
@@ -114,31 +117,34 @@
 /* ── Sidebar ── */
 .feed-sidebar {
   position: sticky;
-  top: calc(var(--nav-height) + var(--ticker-height) + var(--space-xl));
+  top: calc(var(--nav-height) + var(--ticker-height) + var(--space-lg));
   display: flex;
   flex-direction: column;
-  gap: var(--space-xl);
+  gap: var(--space-lg);
 }
 
 .feed-sidebar-card {
   background: var(--bg-card);
   border: 1px solid var(--border-primary);
-  border-radius: var(--radius-lg);
-  padding: var(--space-xl);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-card);
 }
 
 .sidebar-title {
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--green);
-  letter-spacing: 2px;
-  margin-bottom: var(--space-lg);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: var(--space-md);
 }
 
 .trending-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
 }
 
 .trending-item {
@@ -148,14 +154,15 @@
 }
 
 .trending-tag {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--text-heading);
 }
 
 .trending-count {
-  font-size: 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
   color: var(--text-dim);
 }
 
@@ -172,11 +179,11 @@
 }
 
 .follow-avatar {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-primary);
+  background: var(--green-soft);
+  border: 1px solid var(--border-green);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -185,8 +192,8 @@
 
 .follow-avatar span {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.76rem;
+  font-weight: 600;
   color: var(--green);
 }
 
@@ -196,14 +203,14 @@
 }
 
 .follow-name {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--text-primary);
-  font-weight: 500;
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  color: var(--text-heading);
+  font-weight: 600;
 }
 
 .follow-type {
-  font-size: 0.65rem;
+  font-size: 0.74rem;
   color: var(--text-dim);
 }
 
