@@ -6,42 +6,47 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-xl);
-  margin-bottom: var(--space-2xl);
+  gap: var(--space-lg);
+  margin-bottom: var(--space-xl);
   flex-wrap: wrap;
 }
 
 .os-toggle {
   display: inline-flex;
   flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
   border: 1px solid var(--border-primary);
-  background: var(--bg-card);
+  border-radius: var(--radius-button);
+  background: var(--bg-secondary);
 }
 
 .os-toggle-btn {
   appearance: none;
   border: none;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--text-dim);
-  padding: 10px 14px;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 1.5px;
+  color: var(--text-secondary);
+  padding: 8px 14px;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .os-toggle-btn.active {
-  color: var(--green);
-  background: var(--bg-secondary);
+  color: var(--text-heading);
+  background: var(--bg-card);
+  box-shadow: 0 1px 2px rgba(20, 22, 20, 0.08);
 }
 
 .os-toggle-btn:hover {
-  color: var(--text-primary);
-}
-
-.os-toggle-btn.active:hover {
-  color: var(--green-dim);
+  color: var(--text-heading);
 }
 
 /* Language filter */
@@ -53,34 +58,39 @@
 
 .os-lang-btn {
   appearance: none;
-  background: transparent;
+  background: var(--bg-secondary);
   border: 1px solid var(--border-primary);
-  color: var(--text-dim);
-  padding: 6px 10px;
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  border-radius: 999px;
+  color: var(--text-primary);
+  padding: 5px 13px;
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  font-weight: 500;
+  text-transform: lowercase;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
 }
 
 .os-lang-btn:hover {
-  color: var(--text-primary);
+  color: var(--text-heading);
   border-color: var(--border-hover);
+  background: var(--bg-secondary);
 }
 
 .os-lang-btn.active {
   color: var(--green);
   border-color: var(--border-green);
-  background: var(--bg-secondary);
+  background: var(--green-glow);
 }
 
 /* Cards */
 .os-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: 14px;
 }
 
 .os-card-top {
@@ -91,17 +101,17 @@
 }
 
 .os-card-title {
-  font-size: 1.05rem;
-  line-height: 1.4;
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 500;
+  line-height: 1.32;
   color: var(--text-heading);
-  /* Titles vary wildly in length; this keeps the CTA row aligned across a row
-     of cards without truncating the text itself. */
   flex-grow: 1;
 }
 
 .os-repo-desc {
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   line-height: 1.6;
   flex-grow: 1;
 }
@@ -113,7 +123,23 @@
 }
 
 .os-label {
-  opacity: 0.85;
+  gap: 6px;
+  background: var(--bg-secondary);
+  border-color: var(--border-primary);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.os-label-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(0, 0, 0, 0.14);
 }
 
 .os-card-meta {
@@ -122,13 +148,21 @@
   gap: var(--space-md);
   color: var(--text-dim);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 1px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .os-card-cta {
   align-self: flex-start;
   margin-top: auto;
+  padding: 8px 14px;
+  font-size: 0.82rem;
+}
+
+.os-card-cta:hover {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--text-on-accent);
 }
 
 .os-state {
@@ -137,7 +171,7 @@
   gap: var(--space-sm);
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.84rem;
 }
 
 @media (max-width: 640px) {

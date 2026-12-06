@@ -5,56 +5,58 @@
 .fests-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-xl);
+  gap: var(--space-lg);
 }
 
 .fest-card {
   background: var(--bg-card);
   border: 1px solid var(--border-primary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
-  transition: all var(--transition-base);
-  animation: fadeInUp 0.5s ease backwards;
+  transition:
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
+  animation: fadeInUp 0.35s ease backwards;
   cursor: pointer;
 }
 
 .fest-card:hover {
   border-color: var(--border-hover);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .fest-card-top {
-  padding: var(--space-xl);
+  padding: var(--space-lg);
 }
 
 .fest-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
 }
 
 .fest-type-tag {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.72rem;
   color: var(--text-dim);
-  letter-spacing: 2px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .fest-name {
   font-family: var(--font-display);
-  font-size: 2rem;
-  font-weight: 800;
+  font-size: 1.85rem;
+  font-weight: 500;
   color: var(--text-heading);
-  letter-spacing: 3px;
-  text-transform: uppercase;
+  letter-spacing: -0.02em;
   margin-bottom: var(--space-xs);
 }
 
 .fest-tagline {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
   color: var(--green);
   font-style: italic;
   margin-bottom: var(--space-sm);
@@ -62,24 +64,25 @@
 
 .fest-date {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--text-dim);
   margin-bottom: var(--space-md);
 }
 
 .fest-description {
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   color: var(--text-secondary);
-  line-height: 1.7;
+  line-height: 1.65;
   margin-bottom: var(--space-md);
 }
 
 .fest-highlight {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--yellow);
-  background: rgba(255, 204, 0, 0.05);
-  border-left: 2px solid var(--yellow);
+  background: var(--yellow-glow);
+  border-left: 3px solid var(--yellow);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   padding: var(--space-sm) var(--space-md);
   margin-top: var(--space-md);
 }
@@ -88,27 +91,28 @@
   margin-right: 6px;
 }
 
-/* Events section - collapsed by default */
 .fest-events {
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.5s ease, padding 0.3s ease;
-  padding: 0 var(--space-xl);
-  background: rgba(0, 0, 0, 0.2);
+  transition: max-height 0.4s ease, padding 0.3s ease;
+  padding: 0 var(--space-lg);
+  background: var(--bg-secondary);
   border-top: 1px solid transparent;
 }
 
 .fest-card.expanded .fest-events {
   max-height: 500px;
-  padding: var(--space-xl);
+  padding: var(--space-lg);
   border-top-color: var(--border-primary);
 }
 
 .fest-events-title {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--green);
-  letter-spacing: 2px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   margin-bottom: var(--space-md);
 }
 
@@ -123,7 +127,7 @@
   justify-content: space-between;
   align-items: center;
   padding: var(--space-sm) 0;
-  border-bottom: 1px solid rgba(42, 42, 42, 0.5);
+  border-bottom: 1px solid var(--border-primary);
 }
 
 .fest-event-row:last-child {
@@ -137,14 +141,14 @@
 }
 
 .fest-event-name {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text-heading);
 }
 
 .fest-event-winner {
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   color: var(--text-primary);
 }
 
@@ -154,13 +158,13 @@
 }
 
 .fest-event-college {
-  font-size: 0.65rem;
+  font-size: 0.74rem;
   color: var(--text-dim);
 }
 
 .fest-event-prize {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   color: var(--green);
   font-weight: 600;
   white-space: nowrap;
@@ -168,11 +172,11 @@
 
 .fest-expand-hint {
   text-align: center;
-  padding: var(--space-md);
+  padding: 12px var(--space-md);
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.72rem;
   color: var(--text-dim);
-  letter-spacing: 2px;
+  letter-spacing: 0.06em;
   border-top: 1px solid var(--border-primary);
   transition: color var(--transition-fast);
 }

@@ -2,61 +2,74 @@
    OPPORTUNITIES PAGE
    ═══════════════════════════════════════════════════════════ */
 
-.opp-header-row {
-  display: grid;
-  grid-template-columns: 70px 2fr 1.2fr 1fr 1fr 1fr 80px;
-  gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  border-bottom: 1px solid var(--border-primary);
-  margin-bottom: var(--space-sm);
-}
-
 .opp-section {
   scroll-margin-top: calc(var(--nav-height) + var(--ticker-height) + var(--space-xl));
 }
 
+.opp-header-row {
+  display: grid;
+  grid-template-columns: 96px 2fr 1.25fr 1fr 0.85fr 1fr 96px;
+  gap: var(--space-md);
+  padding: 12px var(--space-lg);
+  border-bottom: 1px solid var(--border-primary);
+  margin-bottom: 6px;
+}
+
 .opp-col-header {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 500;
   color: var(--text-dim);
-  letter-spacing: 2px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .opp-list {
   display: flex;
   flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
 }
 
 .opp-row {
   display: grid;
-  grid-template-columns: 70px 2fr 1.2fr 1fr 1fr 1fr 80px;
+  grid-template-columns: 96px 2fr 1.25fr 1fr 0.85fr 1fr 96px;
   gap: var(--space-md);
-  padding: var(--space-lg);
+  padding: 18px var(--space-lg);
   border-bottom: 1px solid var(--border-primary);
   align-items: center;
-  transition: all var(--transition-base);
-  animation: fadeInUp 0.4s ease backwards;
+  transition: background-color var(--transition-fast);
+  animation: fadeInUp 0.3s ease backwards;
+}
+
+.opp-row:last-child {
+  border-bottom: none;
 }
 
 .opp-row:hover {
-  background: var(--bg-card);
-  border-radius: var(--radius-sm);
+  background: var(--bg-card-hover);
 }
 
 .opp-id {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   color: var(--text-dim);
-  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .opp-role {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-family: var(--font-body);
+  font-size: 0.96rem;
   font-weight: 600;
   color: var(--text-heading);
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+  line-height: 1.35;
 }
 
 .opp-tags {
@@ -66,59 +79,78 @@
 }
 
 .opp-tag {
-  font-family: var(--font-mono);
-  font-size: 0.55rem;
-  color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-primary);
   background: var(--bg-secondary);
-  padding: 2px 8px;
-  border-radius: 2px;
-  letter-spacing: 0.5px;
+  border: 1px solid var(--border-primary);
+  padding: 3px 10px;
+  border-radius: 999px;
+  text-transform: lowercase;
+  line-height: 1.4;
 }
 
 .opp-company-name {
-  font-size: 0.85rem;
-  color: var(--text-primary);
-  font-weight: 500;
+  font-size: 0.9rem;
+  color: var(--text-heading);
+  font-weight: 600;
   display: block;
 }
 
 .opp-location {
-  font-size: 0.7rem;
-  color: var(--text-dim);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
 }
 
 .opp-stipend {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--green);
+  font-size: 0.82rem;
+  color: var(--text-heading);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .opp-deadline {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .opp-type-col {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 5px;
 }
 
 .opp-apply {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-button);
+  background: var(--bg-secondary);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
   font-weight: 600;
-  color: var(--green);
-  letter-spacing: 1px;
-  transition: all var(--transition-fast);
+  color: var(--text-heading);
+  white-space: nowrap;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .opp-apply:hover {
-  color: var(--green-dim);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--text-on-accent);
+  text-decoration: none;
 }
 
 /* Mobile cards */
@@ -127,31 +159,35 @@
 }
 
 .opp-card-mobile {
-  animation: fadeInUp 0.4s ease backwards;
+  animation: fadeInUp 0.3s ease backwards;
+  display: flex;
+  flex-direction: column;
 }
 
 .opp-card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 8px;
   margin-bottom: var(--space-md);
 }
 
 .opp-card-tags {
   display: flex;
-  gap: var(--space-xs);
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .opp-card-role {
-  font-family: var(--font-mono);
-  font-size: 1rem;
+  font-family: var(--font-body);
+  font-size: 1.05rem;
   font-weight: 600;
   color: var(--text-heading);
   margin-bottom: var(--space-xs);
 }
 
 .opp-card-company {
-  font-size: 0.8rem;
+  font-size: 0.86rem;
   color: var(--text-secondary);
   margin-bottom: var(--space-md);
 }
@@ -159,18 +195,20 @@
 .opp-card-meta {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   margin-bottom: var(--space-md);
 }
 
 .opp-card-stipend {
   font-family: var(--font-mono);
-  font-size: 0.9rem;
-  color: var(--green);
+  font-size: 0.88rem;
+  color: var(--text-heading);
   font-weight: 600;
 }
 
 .opp-card-deadline {
-  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
   color: var(--text-dim);
 }
 
@@ -183,7 +221,14 @@
 
 .opp-card-apply {
   width: 100%;
+  margin-top: auto;
   justify-content: center;
+}
+
+.opp-card-apply:hover {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--text-on-accent);
 }
 
 @media (max-width: 1024px) {
@@ -195,7 +240,7 @@
   .opp-cards-mobile {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-xl);
+    gap: var(--space-lg);
   }
 }
 

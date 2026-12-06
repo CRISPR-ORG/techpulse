@@ -1,40 +1,52 @@
-/* Simple, high-contrast newsletter theme. */
+/* Refined editorial + technical briefing design tokens */
 :root {
   color-scheme: light;
-  --bg-primary: #f5f5f5;
-  --bg-secondary: #ececec;
+
+  /* Surfaces — warm paper & crisp card hierarchy */
+  --bg-primary: #faf9f6;
+  --bg-secondary: #f2f0eb;
   --bg-card: #ffffff;
-  --bg-card-hover: #f8f8f8;
-  --bg-terminal: #202020;
-  --bg-terminal-header: #2c2c2c;
-  --bg-overlay: rgba(18, 18, 18, 0.72);
-  --bg-loading: #f5f5f5;
+  --bg-card-hover: #f7f6f2;
+  --bg-nav: rgba(250, 249, 246, 0.88);
+  --bg-terminal: #191b1a;
+  --bg-terminal-header: #232624;
+  --bg-overlay: rgba(20, 22, 20, 0.72);
+  --bg-loading: #faf9f6;
 
-  --green: #66806f;
-  --green-dim: #587262;
-  --green-glow: rgba(102, 128, 111, 0.05);
-  --green-glow-strong: rgba(102, 128, 111, 0.1);
-  --green-soft: #f0f0f0;
-  --red: #a6443d;
-  --red-dim: #8e3630;
-  --red-glow: rgba(166, 68, 61, 0.09);
-  --yellow: #80621c;
-  --yellow-dim: #6d5216;
-  --blue: #496577;
-  --blue-dim: #3e596b;
-  --purple: #67538a;
-  --orange: #925321;
-  --cyan: #37676a;
+  /* Brand & semantic accents (calibrated for AA contrast on light paper) */
+  --green: #1b5e3c;
+  --green-dim: #14482e;
+  --green-glow: rgba(27, 94, 60, 0.08);
+  --green-glow-strong: rgba(27, 94, 60, 0.14);
+  --green-soft: #eaf2ed;
+  --red: #b43c35;
+  --red-dim: #8f2d27;
+  --red-glow: rgba(180, 60, 53, 0.09);
+  --yellow: #8a6414;
+  --yellow-dim: #6f4f0e;
+  --yellow-glow: rgba(138, 100, 20, 0.1);
+  --blue: #2d5a7b;
+  --blue-dim: #214560;
+  --blue-glow: rgba(45, 90, 123, 0.09);
+  --purple: #5b4886;
+  --purple-glow: rgba(91, 72, 134, 0.09);
+  --orange: #9c521f;
+  --cyan: #246164;
 
-  --text-primary: #386644;
-  --text-secondary: #4b7355;
-  --text-dim: #637b69;
-  --text-green: #4e7957;
-  --text-heading: #2b5c38;
-  --font-body: "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "Helvetica Neue", Arial, sans-serif;
-  --font-display: Georgia, "Times New Roman", serif;
+  /* Neutral ink hierarchy — no muddy tinted body copy */
+  --text-heading: #161816;
+  --text-primary: #272a27;
+  --text-secondary: #565c57;
+  --text-dim: #737974;
+  --text-green: #1b5e3c;
+  --text-on-accent: #ffffff;
 
+  /* Typography */
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing scale */
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 16px;
@@ -45,24 +57,28 @@
   --space-4xl: 80px;
   --space-5xl: 96px;
 
-  --border-primary: #d9d9d9;
-  --border-hover: #b7b7b7;
-  --border-green: rgba(102, 128, 111, 0.28);
-  --border-green-solid: #66806f;
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-button: 6px;
-  --shadow-card: none;
+  /* Borders, radii, and restrained elevation */
+  --border-primary: #e4e1da;
+  --border-hover: #c9c4b9;
+  --border-green: rgba(27, 94, 60, 0.28);
+  --border-green-solid: #1b5e3c;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-button: 8px;
+  --shadow-card: 0 1px 2px rgba(20, 22, 20, 0.04), 0 4px 14px rgba(20, 22, 20, 0.03);
+  --shadow-card-hover: 0 4px 18px rgba(20, 22, 20, 0.07);
+  --shadow-dropdown: 0 10px 28px rgba(20, 22, 20, 0.1);
   --shadow-glow-green: none;
   --shadow-glow-green-strong: none;
 
+  /* Layout & motion */
   --max-width: 1120px;
   --nav-height: 64px;
   --ticker-height: 0px;
-  --transition-fast: 0.15s ease;
-  --transition-base: 0.2s ease;
-  --transition-slow: 0.35s ease;
+  --transition-fast: 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-base: 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-slow: 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
   --z-cursor: 9999;
   --z-loading: 9998;
   --z-nav: 100;
@@ -72,39 +88,48 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg-primary: #171717;
-  --bg-secondary: #212121;
-  --bg-card: #242424;
-  --bg-card-hover: #2c2c2c;
-  --bg-terminal: #111111;
-  --bg-terminal-header: #1e1e1e;
+
+  --bg-primary: #111211;
+  --bg-secondary: #181a18;
+  --bg-card: #1d1f1d;
+  --bg-card-hover: #242724;
+  --bg-nav: rgba(17, 18, 17, 0.88);
+  --bg-terminal: #0e0f0e;
+  --bg-terminal-header: #181a18;
   --bg-overlay: rgba(0, 0, 0, 0.78);
-  --bg-loading: #171717;
+  --bg-loading: #111211;
 
-  --green: #9fc0a6;
-  --green-dim: #b6cdbb;
-  --green-glow: rgba(159, 192, 166, 0.08);
-  --green-glow-strong: rgba(159, 192, 166, 0.13);
-  --green-soft: #2b2b2b;
-  --red: #ff9b91;
-  --red-dim: #ffb1a9;
-  --red-glow: rgba(255, 155, 145, 0.12);
-  --yellow: #e3c677;
-  --yellow-dim: #edd897;
-  --blue: #a0bacb;
-  --blue-dim: #bad0de;
-  --purple: #c1abdf;
-  --orange: #e5ad79;
-  --cyan: #8fc2c1;
+  --green: #6bc092;
+  --green-dim: #87cfa7;
+  --green-glow: rgba(107, 192, 146, 0.1);
+  --green-glow-strong: rgba(107, 192, 146, 0.18);
+  --green-soft: #1f2a23;
+  --red: #f08a82;
+  --red-dim: #f5a69f;
+  --red-glow: rgba(240, 138, 130, 0.14);
+  --yellow: #e3c16d;
+  --yellow-dim: #edd28d;
+  --yellow-glow: rgba(227, 193, 109, 0.12);
+  --blue: #8cb7d4;
+  --blue-dim: #a9cbe2;
+  --blue-glow: rgba(140, 183, 212, 0.12);
+  --purple: #b8a3e0;
+  --purple-glow: rgba(184, 163, 224, 0.12);
+  --orange: #e4a973;
+  --cyan: #83c1c0;
 
-  --text-primary: #d9e0da;
-  --text-secondary: #c1cbc3;
-  --text-dim: #9fa9a1;
-  --text-green: #b5ceb9;
-  --text-heading: #f0f3f0;
+  --text-heading: #f2f3ef;
+  --text-primary: #d8dbd6;
+  --text-secondary: #a1a8a2;
+  --text-dim: #7b827c;
+  --text-green: #6bc092;
+  --text-on-accent: #0f1a13;
 
-  --border-primary: #3a3a3a;
-  --border-hover: #595959;
-  --border-green: rgba(159, 192, 166, 0.32);
-  --border-green-solid: #9fc0a6;
+  --border-primary: #2b2e2b;
+  --border-hover: #424742;
+  --border-green: rgba(107, 192, 146, 0.32);
+  --border-green-solid: #6bc092;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --shadow-dropdown: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
