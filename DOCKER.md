@@ -107,17 +107,6 @@ server {
 
 If it needs to live under a subpath of an existing domain instead (e.g. `example.com/techpulse`), that's more involved — the React app's routing and asset paths assume it's served from `/`. Talk to us before doing that; a subdomain is much simpler and is what we'd recommend.
 
-## ⚠️ Cron jobs — read before deploying this alongside our existing hosting
-
-TechPulse is also deployed on Vercel, where the same two jobs (news ingest + the 7 AM digest) run via Vercel Cron. **If this container runs at the same time as that deployment with the digest enabled in both places, subscribers will get the daily email twice.**
-
-Before deploying this container in parallel with our existing hosting, decide which deployment owns the scheduled jobs, and disable them on the other one:
-
-- To disable both jobs in this container: set `ENABLE_LOCAL_CRON=false` in its environment.
-- To disable just the digest: set `DIGEST_ENABLED=false`.
-
-Ping us (whoever manages the TechPulse repo) before flipping the switch on which deployment is authoritative, since it affects real subscribers.
-
 ## Notes
 
 - The image is a multi-stage build: the frontend is compiled in a builder stage, and only the built static files + backend source ship in the final image (no dev dependencies, no source maps' worth of extra tooling).

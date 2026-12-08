@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Clubs from './Clubs';
-import Feed from './Feed';
 import Fests from './Fests';
 import { newsApi } from '../services/apiClient';
 import './CampusPulse.css';
@@ -145,15 +144,6 @@ export function CampusPulseContent({ defaultTab = 'newsletter' } = {}) {
           >
             // CLUBS
           </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'feed'}
-            className={`cp-toggle-btn ${tab === 'feed' ? 'active' : ''}`}
-            onClick={() => setTab('feed')}
-          >
-            // FEED
-          </button>
         </div>
 
       </div>
@@ -208,10 +198,6 @@ export function CampusPulseContent({ defaultTab = 'newsletter' } = {}) {
       ) : tab === 'clubs' ? (
         <div className="cp-clubs">
           <Clubs embedded showHeader={false} />
-        </div>
-      ) : tab === 'feed' ? (
-        <div className="cp-social-feed">
-          <Feed embedded showHeader={false} />
         </div>
       ) : (
         <div className="cp-fests">

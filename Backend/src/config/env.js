@@ -14,7 +14,7 @@ const path = require("path");
  * Anchoring the path to this file instead makes the location of the env file
  * a property of the project rather than of how the process was launched.
  *
- * On Vercel and in Docker no .env file is present at all; dotenv simply finds
+ * In Docker no .env file is present at all; dotenv simply finds
  * nothing and the platform's own variables are used, which is correct.
  */
 

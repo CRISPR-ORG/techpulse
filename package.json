@@ -2,7 +2,7 @@
   "name": "techpulse",
   "private": true,
   "version": "1.0.0",
-  "description": "TechPulse \u2014 campus tech news, opportunities and Campus Pulse. Deployed as a single Vercel project: static React frontend plus an Express API under /api.",
+  "description": "TechPulse — campus tech news, opportunities and Campus Pulse.",
   "engines": {
     "node": "22.x"
   },
@@ -12,7 +12,6 @@
   ],
   "scripts": {
     "build": "npm run build --workspace=frontend",
-    "vercel-build": "npm run build --workspace=frontend",
     "dev": "node scripts/dev.js",
     "dev:api": "npm run dev --workspace=Backend",
     "dev:web": "npm run dev --workspace=frontend",

@@ -1,6 +1,6 @@
 # TechPulse
 
-Campus tech news, opportunities, and community hub — a live feed of tech news aggregated from ~60 sources, campus-specific announcements, hackathons/internships, and a daily 7 AM email digest, all served from a single Vercel deployment.
+Campus tech news, opportunities, and community hub — a live feed of tech news aggregated from ~60 sources, campus-specific announcements, hackathons/internships, and a daily 7 AM email digest, served by an Express API and React frontend.
 
 ## Features
 
@@ -18,11 +18,11 @@ See [`admin panel.md`](./admin%20panel.md) for detailed documentation of the adm
 ## Tech stack
 
 - **Frontend**: React 19 + Vite, React Router
-- **Backend**: Express 5, running as a single Vercel serverless function (`api/index.js`)
+- **Backend**: Express 5
 - **Database**: PostgreSQL, over [node-postgres](https://node-postgres.com) — any local, Docker or managed Postgres. Falls back to an in-memory/on-disk store when no database is configured
 - **Cache**: Redis (optional — used for API response caching)
 - **Email**: Gmail SMTP via [nodemailer](https://nodemailer.com), authenticated with an App Password
-- **Scheduled jobs**: Vercel Cron (production) / `node-cron` (local dev)
+- **Scheduled jobs**: `node-cron`
 
 ## Project structure
 
@@ -40,9 +40,7 @@ See [`admin panel.md`](./admin%20panel.md) for detailed documentation of the adm
 │       ├── pages/           # One file per route
 │       ├── components/      # Shared UI (navbar, ticker, footer, etc.)
 │       └── services/        # apiClient.js — all backend calls
-├── api/index.js             # Vercel serverless entry point (wraps the Express app)
 ├── architecture/            # System architecture diagrams (SVG)
-└── vercel.json              # Rewrites + cron schedules for production
 ```
 
 ## Getting started
@@ -99,20 +97,7 @@ npm run dev:web   # Vite dev server on :5173
 
 ## Deployment
 
-This repo deploys as a **single Vercel project**: the React app builds to static files, and the entire Express API runs behind one serverless function at `/api/*` (see `vercel.json`'s rewrites). Two scheduled jobs run via Vercel Cron:
-
-| Job | Schedule (UTC) | Purpose |
-| --- | --- | --- |
-| `/api/cron/ingest` | `0 1 * * *` | Refresh the news feed from all sources |
-| `/api/cron/digest` | `30 1 * * *` | Send the daily 7:00 AM IST email digest |
-
-Environment variables must be set separately in the Vercel dashboard (Project → Settings → Environment Variables) — `Backend/.env` is never deployed. `DATABASE_URL` there must point at a Postgres reachable over the network (a managed one such as Neon or RDS, or your own server): a serverless function cannot reach a database on `localhost`, and most managed providers require `PGSSLMODE=require`. Set `VITE_GOOGLE_CLIENT_ID` too — it is read at build time, so the subscribe button stays unconfigured without it. Note: on Vercel's Hobby plan, Cron Jobs fire within a **1-hour flexible window** of the scheduled time, not the exact minute.
-
-For Vercel, configure `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, and a strong `CRON_SECRET` in the Production environment. Keep `DIGEST_ENABLED=true`; Vercel invokes `/api/cron/digest` at `01:30 UTC` (07:00 Asia/Kolkata). Vercel Cron runs only on production deployments. Do not set `ENABLE_LOCAL_CRON=true` for serverless deployments; the cron endpoint is the scheduler there.
-
-### Running as a standalone container
-
-TechPulse can also run as a single self-contained Docker image (frontend + API + scheduled jobs all in one process) — see [`DOCKER.md`](./DOCKER.md) for build/run instructions and important notes on not double-running the scheduled jobs if this is deployed alongside the Vercel hosting above.
+TechPulse runs as a standalone Docker image with the frontend, API, and scheduled jobs. See [DOCKER.md](./DOCKER.md) for configuration and startup instructions.
 
 ## License
 

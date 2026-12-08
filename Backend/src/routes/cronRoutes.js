@@ -12,8 +12,8 @@ const router = express.Router();
  * HTTP entry points for the scheduled jobs.
  *
  * Locally these same jobs run from `src/jobs/scheduler.js` via node-cron.
- * On Vercel there is no long-lived process to hold a timer, so Vercel Cron
- * calls these endpoints instead (see `vercel.json`).
+ * External schedulers can
+ * call these endpoints.
  */
 
 function timingSafeEqual(a, b) {
@@ -25,7 +25,7 @@ function timingSafeEqual(a, b) {
 
 /**
  * These endpoints trigger real work (and can send email), so they must not be
- * publicly callable. Vercel Cron sends `Authorization: Bearer $CRON_SECRET`.
+ * publicly callable. The scheduler sends `Authorization: Bearer $CRON_SECRET`.
  *
  * If CRON_SECRET is unset the endpoints refuse to run rather than defaulting
  * to open — an unprotected trigger would let anyone spend the GitHub rate

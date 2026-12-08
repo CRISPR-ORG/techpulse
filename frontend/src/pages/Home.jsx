@@ -112,7 +112,6 @@ export default function Home() {
     <div className="page-enter">
       {/* ── HERO + BENTO OVERVIEW ── */}
       <section className="home-hero">
-        <div className="home-hero-bg" aria-hidden="true" />
         <div className="home-hero-spotlight" aria-hidden="true" />
         <div className="container home-hero-inner">
           <h1 className="home-hero-title">

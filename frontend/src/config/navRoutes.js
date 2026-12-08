@@ -6,5 +6,4 @@ export const navRoutes = [
   { path: '/campus-pulse', label: 'CAMPUS HUB', aliases: ['campus-pulse', 'campus', 'campushub', 'pulse', 'newsletter'] },
   { path: '/fests', label: 'FESTS', aliases: ['fests', 'fest', 'events'] },
   { path: '/clubs', label: 'CLUBS', aliases: ['clubs', 'club'] },
-  { path: '/feed', label: 'FEED', aliases: ['feed', 'social', 'twitter', 'x'] },
 ];

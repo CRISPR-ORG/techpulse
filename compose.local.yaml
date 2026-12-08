@@ -1,0 +1,17 @@
+# Local app using the host's existing techpulse PostgreSQL database.
+services:
+  techpulse:
+    build: .
+    image: techpulse:local
+    user: node
+    env_file: Backend/.env
+    environment:
+      DATABASE_URL: postgresql://techpulse@localhost/techpulse?host=%2Frun%2Fpostgresql
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:5173:3000"
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - /run/postgresql:/run/postgresql:ro
+      - ./Backend/.cache:/app/Backend/.cache
+    restart: unless-stopped

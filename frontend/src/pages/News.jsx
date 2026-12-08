@@ -4,7 +4,6 @@ import {
   newsApi,
   sortCardsByNewest,
 } from "../services/apiClient";
-import { CampusPulseContent } from "./CampusPulse";
 import "./News.css";
 
 const NEWS_FILTERS = ["ALL", "AI", "NEWS"];
@@ -33,12 +32,6 @@ export default function News() {
   const [hasMore, setHasMore] = useState(true);
   const [offset, setOffset] = useState(0);
   const [error, setError] = useState("");
-  const [view, setView] = useState(() => {
-    if (typeof window === "undefined") return "tech";
-
-    const saved = window.localStorage.getItem("techpulse_news_view");
-    return saved === "campus" ? "campus" : "tech";
-  });
   const [activeFilter, setActiveFilter] = useState(() => {
     if (typeof window === "undefined") return "ALL";
 
@@ -50,8 +43,6 @@ export default function News() {
     let cancelled = false;
 
     async function loadTechNews() {
-      if (view !== "tech") return;
-
       setLoading(true);
       setError("");
       setOffset(0);
@@ -102,11 +93,7 @@ export default function News() {
     return () => {
       cancelled = true;
     };
-  }, [view]);
-
-  useEffect(() => {
-    window.localStorage.setItem("techpulse_news_view", view);
-  }, [view]);
+  }, []);
 
   useEffect(() => {
     window.localStorage.setItem("techpulse_news_filter", activeFilter);
@@ -167,7 +154,7 @@ export default function News() {
 
   useEffect(() => {
     const node = sentinelRef.current;
-    if (!node || view !== "tech") return undefined;
+    if (!node) return undefined;
     if (!hasMore || loading) return undefined;
 
     const observer = new IntersectionObserver(
@@ -181,7 +168,7 @@ export default function News() {
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [handleLoadMore, hasMore, loading, view]);
+  }, [handleLoadMore, hasMore, loading]);
 
   return (
     <div className="page-enter page-content">
@@ -189,52 +176,13 @@ export default function News() {
         <div className="page-header">
           <p className="section-label">LATEST STORIES</p>
           <h1 className="section-title">
-            {view === "tech" ? (
-              <>
-                What's <span className="highlight">happening</span> in tech
-              </>
-            ) : (
-              <>
-                Campus <span className="highlight">Pulse</span>, in brief
-              </>
-            )}
+            What's <span className="highlight">happening</span> in tech
           </h1>
           <p className="page-desc">
-            {view === "tech"
-              ? "A daily read of the stories shaping technology."
-              : "Campus news and events, selected for what matters."}
+            A daily read of the stories shaping technology.
           </p>
         </div>
 
-        <div className="news-view-toggle">
-          <div
-            className="news-toggle"
-            role="tablist"
-            aria-label="News page view"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "tech"}
-              className={`news-toggle-btn ${view === "tech" ? "active" : ""}`}
-              onClick={() => setView("tech")}
-            >
-              TECH NEWS
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === "campus"}
-              className={`news-toggle-btn ${view === "campus" ? "active" : ""}`}
-              onClick={() => setView("campus")}
-            >
-              CAMPUS PULSE
-            </button>
-          </div>
-        </div>
-
-        {view === "tech" ? (
-          <>
             <section
               className="news-filter-panel"
               aria-labelledby="news-filter-heading"
@@ -378,10 +326,6 @@ export default function News() {
                   : `No ${activeFilter.toLowerCase()} stories available right now.`}
               </div>
             )}
-          </>
-        ) : (
-          <CampusPulseContent />
-        )}
       </div>
     </div>
   );

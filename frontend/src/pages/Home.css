@@ -1,19 +1,8 @@
-/* ── Hero Section (Aceternity dot-grid + spotlight) ── */
+/* ── Hero Section ── */
 .home-hero {
   position: relative;
   overflow: hidden;
   padding: clamp(44px, 7vw, 84px) 0 clamp(48px, 6vw, 72px);
-}
-
-.home-hero-bg {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(var(--border-hover) 1px, transparent 1px);
-  background-size: 24px 24px;
-  opacity: 0.45;
-  mask-image: radial-gradient(ellipse 75% 68% at 50% 24%, #000 35%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 75% 68% at 50% 24%, #000 35%, transparent 100%);
 }
 
 .home-hero-spotlight {

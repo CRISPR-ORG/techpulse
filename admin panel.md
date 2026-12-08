@@ -175,7 +175,7 @@ who subscribed from the homepage plus the optional operator address.
 ## Schedule
 
 - Runs at **07:00 Asia/Kolkata**, every day (`DIGEST_CRON`, `DIGEST_TIMEZONE`
-  locally; on Vercel the schedule lives in `vercel.json`'s `crons` instead).
+  when the backend is running).
 - Registered in `Backend/src/jobs/scheduler.js`; the job lives in
   `Backend/src/jobs/dailyDigest.js`.
 - Locally, the backend process must be running for the cron to fire.

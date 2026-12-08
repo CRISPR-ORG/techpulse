@@ -15,7 +15,6 @@ import News from "./pages/News";
 import Opportunities from "./pages/Opportunities";
 import Fests from "./pages/Fests";
 import Clubs from "./pages/Clubs";
-import Feed from "./pages/Feed";
 import CampusPulse from "./pages/CampusPulse";
 import CampusPulseArticle from "./pages/CampusPulseArticle";
 import OpenSource from "./pages/OpenSource";
@@ -105,7 +104,6 @@ function AppContent() {
         <Route path="/developers" element={<Developers />} />
         <Route path="/fests" element={<Fests />} />
         <Route path="/clubs" element={<Clubs />} />
-        <Route path="/feed" element={<Feed />} />
         <Route path="/styleguide" element={<Styleguide />} />
         {/* /campus-admin is the Campus Pulse publishing portal. */}
         <Route path="/campus-admin" element={<Admin />} />
